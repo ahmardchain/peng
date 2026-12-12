@@ -1,0 +1,53 @@
+{
+  "name": "peng-pharos",
+  "version": "0.1.0",
+  "description": "Gasless Pharos (0x53 sponsored transactions) for AI agents, with guards so an agent never wastes sponsor quota or user gas.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "peng": "dist/cli.js",
+    "peng-mcp": "dist/mcp.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:live": "PENG_LIVE=1 vitest run test/live",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "peng": "tsx src/cli.ts",
+    "verify": "tsx scripts/verify.ts",
+    "mcp": "tsx src/mcp.ts",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "pharos",
+    "gasless",
+    "sponsored-transactions",
+    "0x53",
+    "mcp",
+    "ai-agent"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "commander": "^15.1.0",
+    "ethers": "^6.17.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ahmardchain/peng"
+  }
+}
