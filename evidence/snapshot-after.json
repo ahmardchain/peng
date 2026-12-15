@@ -1,0 +1,44 @@
+{
+  "block": "34725527",
+  "takenAt": "2026-12-15T19:25:41.115Z",
+  "accounts": {
+    "A": {
+      "address": "0xfb336636D719CCc6Fa6a3be4bEa3b801Aae92Ec0",
+      "balanceWei": "19762017000000000",
+      "balance": "0.019762017",
+      "nonce": "4",
+      "challengeBudgetWei": "19840205200000000",
+      "challengeBudget": "0.0198402052",
+      "faucetAllowanceWei": "10000000000000000"
+    },
+    "B": {
+      "address": "0x21B21DDEc8b3418915Bf81533496aE95185Fd91D",
+      "balanceWei": "19790000000000000",
+      "balance": "0.01979",
+      "nonce": "2",
+      "challengeBudgetWei": "9950205200000000",
+      "challengeBudget": "0.0099502052",
+      "faucetAllowanceWei": "10000000000000000"
+    },
+    "C": {
+      "address": "0xC82D5AB021941F9f924144571f74617adF106E1F",
+      "balanceWei": "19732300000000000",
+      "balance": "0.0197323",
+      "nonce": "3",
+      "challengeBudgetWei": "0",
+      "challengeBudget": "0.0",
+      "faucetAllowanceWei": "10000000000000000"
+    }
+  },
+  "challengeSponsor": {
+    "address": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+    "lockedWei": "409989415470000000000",
+    "locked": "409.98941547",
+    "maxGasPriceWei": "20000000000",
+    "pendingWithdrawalWei": "0",
+    "allowedTarget": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+    "allowedSelector": "0xa444f5e9",
+    "maxGasLimitPerTx": "300000",
+    "paused": false
+  }
+}

@@ -20,11 +20,11 @@ npm run verify -- --broadcast      # sends the boundary probes, writes EVIDENCE.
 
 Then read [EVIDENCE.md](EVIDENCE.md) and [FEE-ATTRIBUTION.md](FEE-ATTRIBUTION.md). `PENG_LIVE=1 npm test` also runs read-only checks against the live chain.
 
-> **Status:** the code, offline tests and live read-only checks are done. **The broadcast evidence run hasn't happened yet**: it needs the registered A/B/C accounts. Until then EVIDENCE.md doesn't exist, and this README contains no transaction hashes of ours. None are faked.
+> **Status:** the boundary evidence was broadcast on 2026-12-15 with the cohort_131 A/B/C accounts. **7 of 7 probes matched expectations**; see [EVIDENCE.md](EVIDENCE.md). Every hash below is a confirmed Atlantic transaction.
 
 ## The problem
 
-- **A sponsor decline still costs the sender.** The starter kit documents that a declined 0x53 transaction is included as a failed receipt: it uses the sender's nonce and the **sender pays the gas**. (The spec says a decline is invalid and never included; `verify` probes this on-chain.)
+- **A sponsor decline still costs the sender.** A declined 0x53 transaction is included as a failed receipt: it uses the sender's nonce and the **sender pays the gas**. The spec says a decline is invalid and never included, but Atlantic includes it. Proven by Peng's probe A1 ([`0x41d3…c54f`](https://atlantic.pharosscan.xyz/tx/0x41d3727f5ddc48319fd9036033ec26ee0f98560f8d073d1d5fa5f6e877f0c54f)): C paid 0.00002898 PROS, and A's and B's budgets were unchanged.
 - **A revert still burns the sponsor's quota.** `willPay` runs and commits *before* the target call, so `run(0)` after approval still spends quota and the payer still pays. Proven on a public Atlantic tx: [`0x59d2…0458`](https://atlantic.pharosscan.xyz/tx/0x59d2581a7160416f3d78a24f4607cec7053c6ed5ab202871914772ed34240458) (sender paid 0, quota 0.02 → 0.01985).
 - **Naive fee sizing over-reserves 18–30×.** Quota sponsors reserve `gasLimit × maxFeePerGas` upfront. `eth_gasPrice` says 10 gwei while the base fee is 1 gwei, and a flat 150k gas limit is 3× what `run()` needs.
 
@@ -142,29 +142,29 @@ FALLBACK_MENU    Stopped: NEEDS_ACTIVATION: activate once, then rerun. …
 DONE             Dry run: 0/3 action(s) of ReferenceApp.run(1..3) would succeed gaslessly. Stopped: NEEDS_ACTIVATION. Sender paid 0.0 PROS.
 ```
 
-A broadcast run against the quota edge will be added here once it runs with real keys.
+A broadcast run against the quota edge will be added here.
 
 ## Boundary evidence
 
-`npm run verify -- --broadcast` runs these probes, interleaved, with the challenge accounts:
+`npm run verify -- --broadcast` was run on 2026-12-15 with the challenge accounts (cohort_131). Full table: [EVIDENCE.md](EVIDENCE.md).
 
-| # | Boundary | Probe | Expected |
-|---|---|---|---|
-| B1 | B | A `run(1)` | `APPROVED_OK`: sponsor pays, A's balance unchanged |
-| A1 | A | C `run(1)` with `payerData = abi.encode(A)` | `DECLINED_SENDER_PAID`: C pays, A's and B's budgets unchanged |
-| B2 | B | A `run(0)` | `APPROVED_TARGET_REVERTED`: A's quota consumed, sponsor pays |
-| A2 | A | C calls `willPay` directly (self-paid) with `ctx.sender = A` | returns `false`; A's budget unchanged |
-| A3 | A | A `ping()` (non-allowed selector) | `DECLINED_SENDER_PAID`; A's quota unchanged |
-| A4 | A | A `run(1)` with gasLimit 300,001 (> cap) | blocked by preview (`GasLimitTooHigh`), not sent |
-| CTRL | — | B `run(1)`, sent once | `APPROVED_OK`: B's quota still usable |
+| # | Boundary | Probe | On-chain outcome | Tx | Who paid |
+|---|---|---|---|---|---|
+| B1 | B | A `run(1)` | `APPROVED_OK` | [`0x90f6…305b`](https://atlantic.pharosscan.xyz/tx/0x90f6f7b53d89ce89fd9dbd05ba182f16053bed44fda3f32972031f600a7c305b) | sponsor 0.000034266; A paid 0 |
+| A1 | A | C `run(1)` with `payerData = abi.encode(A)` | `DECLINED_SENDER_PAID` | [`0x41d3…c54f`](https://atlantic.pharosscan.xyz/tx/0x41d3727f5ddc48319fd9036033ec26ee0f98560f8d073d1d5fa5f6e877f0c54f) | C paid 0.00002898; A and B budgets unchanged |
+| B2 | B | A `run(0)` | `APPROVED_TARGET_REVERTED` | [`0x9bb0…8914`](https://atlantic.pharosscan.xyz/tx/0x9bb07c0ea760ab020dded82fa8f05b8685f2f4260441da6a73c64213d0be8914) | sponsor 0.000034233; A's quota −0.00011; A paid 0 |
+| A2 | A | C calls `willPay` directly (self-paid) with `ctx.sender = A` | returned `false` | [`0xe5c9…9956`](https://atlantic.pharosscan.xyz/tx/0xe5c95cfe7ea557fb4343a09ddfa9d2d3120e2d898c80340ed501fada0fad9956) | C paid 0.00002872; A's budget unchanged |
+| A3 | A | A `ping()` (non-allowed selector) | `DECLINED_SENDER_PAID` | [`0xc3cb…e314`](https://atlantic.pharosscan.xyz/tx/0xc3cbab20603615ce529301567180bf87908e5cebb00bf9ce5e2ed2453efde314) | A paid 0.000027983; A's quota unchanged |
+| A4 | A | A `run(1)` with gasLimit 300,001 (> cap) | blocked by preview (`GasLimitTooHigh`), not sent | — | nobody |
+| **CTRL** | — | **B `run(1)`, sent once** | **`APPROVED_OK`** | [`0x4f5d…cbc`](https://atlantic.pharosscan.xyz/tx/0x4f5dbf0222b8f63860eb31ceeb398a56803c6fc96db5ba30d88a2893f5c50cbc) | sponsor 0.000034266; B paid 0 |
+
+Peng's preview predicted every outcome before sending: the four BLOCKs were sent only because `verify` forces them to collect evidence.
 
 Outputs:
-- `evidence/snapshot-before.json` and `snapshot-after.json`
-- `evidence/verify.json`
-- [EVIDENCE.md](EVIDENCE.md): a table with explorer links
+- [`evidence/snapshot-before.json`](evidence/snapshot-before.json) and [`snapshot-after.json`](evidence/snapshot-after.json)
+- [`evidence/verify.json`](evidence/verify.json)
+- [EVIDENCE.md](EVIDENCE.md): the table with explorer links
 - [FEE-ATTRIBUTION.md](FEE-ATTRIBUTION.md)
-
-The run refuses to broadcast if an account isn't activated or A/B have no budget. On budget: A spends two reserves, about 0.0001 PROS of quota at Peng's sizing. B sends exactly one transaction.
 
 ## Fee attribution
 
@@ -190,7 +190,8 @@ Other findings:
 - **Atlantic receipts carry a `payer` field**, and `eth_getTransactionByHash` returns `payer`/`payerData`. The spec says the receipt has no sponsorship fields. Peng doesn't rely on the extra field: it re-hashes the body instead.
 - **`eth_getRawTransactionByHash` isn't supported.** Peng rebuilds the raw 0x53 bytes from the JSON fields and checks the hash.
 - **Spec vs kit on the EOA payer digest.** The spec's 6-field digest `[chain_id, sender, nonce, max_prio, max_fee, gas_limit]` reproduces the spec test vector's `payer_digest` (a unit test asserts it). The starter kit's skill document lists 9 fields (adding `to, value, data`). Peng uses contract sponsors only, so it isn't affected.
-- **Spec vs kit on declines.** The spec says a failed `willPay` makes the tx invalid with no receipt; the kit says it's included and the sender pays. `verify` probes A1/A3 record what Atlantic actually does.
+- **Spec vs Atlantic on declines.** The spec says a failed `willPay` makes the tx invalid with no receipt. On Atlantic it's included with `status 0`, uses the nonce, and the **sender pays** (probes A1 and A3: about 28k gas each). This is the main reason to preview before sending.
+- **Settlement charges gasUsed, quota charges the reserve.** In B2 the sponsor paid 34,233 gas × 1 gwei, but A's quota fell by the full 0.00011 PROS reserve (gasLimit × maxFee). Tight sizing is what protects quota.
 - **Error codes differ between sources** (e.g. water level 159 vs 164, gas-price cap 160 vs 165). Peng matches node errors by name first.
 - **Estimation tells declines from reverts:** a sponsor decline reverts the estimate with empty data, while a target revert returns the target's error selector.
 - `eth_getLogs` is limited to 1,000-block ranges, and archive `eth_call`/`eth_getBalance` at past blocks work on the public RPC.

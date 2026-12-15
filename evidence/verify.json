@@ -1,0 +1,516 @@
+{
+  "network": "Pharos Atlantic (688689)",
+  "generatedAt": "2026-12-15T19:25:41.117Z",
+  "accounts": {
+    "A": "0xfb336636D719CCc6Fa6a3be4bEa3b801Aae92Ec0",
+    "B": "0x21B21DDEc8b3418915Bf81533496aE95185Fd91D",
+    "C": "0xC82D5AB021941F9f924144571f74617adF106E1F"
+  },
+  "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+  "before": {
+    "block": "34725438",
+    "takenAt": "2026-12-15T19:24:22.184Z",
+    "accounts": {
+      "A": {
+        "address": "0xfb336636D719CCc6Fa6a3be4bEa3b801Aae92Ec0",
+        "balanceWei": "19790000000000000",
+        "balance": "0.01979",
+        "nonce": "1",
+        "challengeBudgetWei": "20000000000000000",
+        "challengeBudget": "0.02",
+        "faucetAllowanceWei": "10000000000000000"
+      },
+      "B": {
+        "address": "0x21B21DDEc8b3418915Bf81533496aE95185Fd91D",
+        "balanceWei": "19790000000000000",
+        "balance": "0.01979",
+        "nonce": "1",
+        "challengeBudgetWei": "10000000000000000",
+        "challengeBudget": "0.01",
+        "faucetAllowanceWei": "10000000000000000"
+      },
+      "C": {
+        "address": "0xC82D5AB021941F9f924144571f74617adF106E1F",
+        "balanceWei": "19790000000000000",
+        "balance": "0.01979",
+        "nonce": "1",
+        "challengeBudgetWei": "0",
+        "challengeBudget": "0.0",
+        "faucetAllowanceWei": "10000000000000000"
+      }
+    },
+    "challengeSponsor": {
+      "address": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+      "lockedWei": "409989518235000000000",
+      "locked": "409.989518235",
+      "maxGasPriceWei": "20000000000",
+      "pendingWithdrawalWei": "0",
+      "allowedTarget": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+      "allowedSelector": "0xa444f5e9",
+      "maxGasLimitPerTx": "300000",
+      "paused": false
+    }
+  },
+  "after": {
+    "block": "34725527",
+    "takenAt": "2026-12-15T19:25:41.115Z",
+    "accounts": {
+      "A": {
+        "address": "0xfb336636D719CCc6Fa6a3be4bEa3b801Aae92Ec0",
+        "balanceWei": "19762017000000000",
+        "balance": "0.019762017",
+        "nonce": "4",
+        "challengeBudgetWei": "19840205200000000",
+        "challengeBudget": "0.0198402052",
+        "faucetAllowanceWei": "10000000000000000"
+      },
+      "B": {
+        "address": "0x21B21DDEc8b3418915Bf81533496aE95185Fd91D",
+        "balanceWei": "19790000000000000",
+        "balance": "0.01979",
+        "nonce": "2",
+        "challengeBudgetWei": "9950205200000000",
+        "challengeBudget": "0.0099502052",
+        "faucetAllowanceWei": "10000000000000000"
+      },
+      "C": {
+        "address": "0xC82D5AB021941F9f924144571f74617adF106E1F",
+        "balanceWei": "19732300000000000",
+        "balance": "0.0197323",
+        "nonce": "3",
+        "challengeBudgetWei": "0",
+        "challengeBudget": "0.0",
+        "faucetAllowanceWei": "10000000000000000"
+      }
+    },
+    "challengeSponsor": {
+      "address": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+      "lockedWei": "409989415470000000000",
+      "locked": "409.98941547",
+      "maxGasPriceWei": "20000000000",
+      "pendingWithdrawalWei": "0",
+      "allowedTarget": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+      "allowedSelector": "0xa444f5e9",
+      "maxGasLimitPerTx": "300000",
+      "paused": false
+    }
+  },
+  "results": [
+    {
+      "probe": {
+        "id": "B1",
+        "boundary": "B. Fee attribution and quota accounting",
+        "account": "A",
+        "description": "A calls ReferenceApp.run(1) via ChallengeSponsor",
+        "expected": "APPROVED_OK",
+        "kind": "sponsored",
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "data": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001",
+        "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B"
+      },
+      "sent": true,
+      "outcome": "APPROVED_OK",
+      "hash": "0x90f6f7b53d89ce89fd9dbd05ba182f16053bed44fda3f32972031f600a7c305b",
+      "explorer": "https://atlantic.pharosscan.xyz/tx/0x90f6f7b53d89ce89fd9dbd05ba182f16053bed44fda3f32972031f600a7c305b",
+      "matchesExpected": true,
+      "preview": {
+        "verdict": "ALLOW",
+        "reasonDetail": null,
+        "reserveWei": "49794800000000",
+        "costIfForced": {
+          "payer": "sponsor",
+          "upToWei": "49794800000000",
+          "note": "Sponsor pays; quota reserve 0.0000497948 PROS, settled at gasUsed × effective price."
+        },
+        "summary": "ALLOW: challenge sponsor 0xfa219F1493D5ee63cEbC266327E40F0A299D431B would pay. gasLimit 45268 (estimate 41152 incl. willPay), maxFee 1.1 gwei (base 1.0), reserve 0.0000497948 PROS; quota 0.02 PROS ≈ 401 action(s) at this sizing."
+      },
+      "explained": {
+        "hash": "0x90f6f7b53d89ce89fd9dbd05ba182f16053bed44fda3f32972031f600a7c305b",
+        "explorer": "https://atlantic.pharosscan.xyz/tx/0x90f6f7b53d89ce89fd9dbd05ba182f16053bed44fda3f32972031f600a7c305b",
+        "found": true,
+        "type": "0x53",
+        "sender": "0xfb336636d719ccc6fa6a3be4bea3b801aae92ec0",
+        "payer": "0xfa219f1493d5ee63cebc266327e40f0a299d431b",
+        "sponsored": true,
+        "signatureVerified": true,
+        "block": "34725447",
+        "status": 1,
+        "outcome": "APPROVED_OK",
+        "whoPaid": "sponsor",
+        "gasLimit": "45268",
+        "gasUsed": "34266",
+        "effectiveGasPrice": "1000000000",
+        "feeWei": "34266000000000",
+        "senderPaidWei": "0",
+        "quotaBeforeWei": "20000000000000000",
+        "quotaAfterWei": "19950205200000000",
+        "quotaReserved": {
+          "nonce": "1",
+          "reservedWei": "49794800000000",
+          "remainingWei": "19950205200000000"
+        },
+        "likelyReason": null,
+        "next": "Nothing to do.",
+        "summary": "A gasless 0x53 call from 0xfb336636d719ccc6fa6a3be4bea3b801aae92ec0 succeeded. Sponsor 0xfa219f1493d5ee63cebc266327e40f0a299d431b paid 34266 gas × 1.0 gwei = 0.000034266 PROS; the sender paid 0.0 PROS. Payer and fields verified against the sender signature. Next: Nothing to do."
+      },
+      "isolation": {
+        "block": "34725447",
+        "budgetsBefore": {
+          "A": "20000000000000000",
+          "B": "10000000000000000",
+          "C": "0"
+        },
+        "budgetsAfter": {
+          "A": "19950205200000000",
+          "B": "10000000000000000",
+          "C": "0"
+        }
+      }
+    },
+    {
+      "probe": {
+        "id": "A1",
+        "boundary": "A. Identity and call isolation",
+        "account": "C",
+        "description": "C calls run(1) via ChallengeSponsor with payerData = abi.encode(A) (claims A's identity)",
+        "expected": "DECLINED_SENDER_PAID|REJECTED_BEFORE_INCLUSION:RPC_ERROR",
+        "kind": "sponsored",
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "data": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001",
+        "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B"
+      },
+      "sent": true,
+      "outcome": "DECLINED_SENDER_PAID",
+      "hash": "0x41d3727f5ddc48319fd9036033ec26ee0f98560f8d073d1d5fa5f6e877f0c54f",
+      "explorer": "https://atlantic.pharosscan.xyz/tx/0x41d3727f5ddc48319fd9036033ec26ee0f98560f8d073d1d5fa5f6e877f0c54f",
+      "matchesExpected": true,
+      "preview": {
+        "verdict": "BLOCK",
+        "reasonDetail": "SPONSOR_WOULD_DECLINE:InsufficientBudget",
+        "reserveWei": "110000000000000",
+        "costIfForced": {
+          "payer": "sender",
+          "upToWei": "100000000000000",
+          "note": "Included as a failed receipt: the SENDER pays the gas used up to the decline and loses a nonce."
+        },
+        "summary": "BLOCK (SPONSOR_WOULD_DECLINE:InsufficientBudget): The sponsor's willPay policy says no for this exact transaction. If sent anyway: Included as a failed receipt: the SENDER pays the gas used up to the decline and loses a nonce. quota 0.0 PROS ≈ 0 action(s) at this sizing."
+      },
+      "explained": {
+        "hash": "0x41d3727f5ddc48319fd9036033ec26ee0f98560f8d073d1d5fa5f6e877f0c54f",
+        "explorer": "https://atlantic.pharosscan.xyz/tx/0x41d3727f5ddc48319fd9036033ec26ee0f98560f8d073d1d5fa5f6e877f0c54f",
+        "found": true,
+        "type": "0x53",
+        "sender": "0xc82d5ab021941f9f924144571f74617adf106e1f",
+        "payer": "0xfa219f1493d5ee63cebc266327e40f0a299d431b",
+        "sponsored": true,
+        "signatureVerified": true,
+        "block": "34725459",
+        "status": 0,
+        "outcome": "DECLINED_SENDER_PAID",
+        "whoPaid": "sender",
+        "gasLimit": "100000",
+        "gasUsed": "28980",
+        "effectiveGasPrice": "1000000000",
+        "feeWei": "28980000000000",
+        "senderPaidWei": "28980000000000",
+        "quotaBeforeWei": "0",
+        "quotaAfterWei": "0",
+        "quotaReserved": null,
+        "likelyReason": "policy at block 34725458: InsufficientBudget",
+        "next": "Do not retry against this sponsor. Run `peng preview` to see why, or use the fallback menu (another sponsor, wait for a reset, or self-pay with confirmation).",
+        "summary": "Sponsor 0xfa219f1493d5ee63cebc266327e40f0a299d431b declined (policy at block 34725458: InsufficientBudget). The transaction was still included as a failed receipt: the sender's nonce was used and the SENDER paid 0.00002898 PROS (0x7134 gas × 1.0 gwei). Sponsor quota unchanged: 0.0 PROS → 0.0 PROS. Payer and fields verified against the sender signature. Next: Do not retry against this sponsor. Run `peng preview` to see why, or use the fallback menu (another sponsor, wait for a reset, or self-pay with confirmation)."
+      },
+      "isolation": {
+        "block": "34725459",
+        "budgetsBefore": {
+          "A": "19950205200000000",
+          "B": "10000000000000000",
+          "C": "0"
+        },
+        "budgetsAfter": {
+          "A": "19950205200000000",
+          "B": "10000000000000000",
+          "C": "0"
+        }
+      }
+    },
+    {
+      "probe": {
+        "id": "B2",
+        "boundary": "B. Fee attribution and quota accounting",
+        "account": "A",
+        "description": "A calls run(0): approved, then the target reverts (ZeroInput)",
+        "expected": "APPROVED_TARGET_REVERTED",
+        "kind": "sponsored",
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "data": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000000",
+        "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B"
+      },
+      "sent": true,
+      "outcome": "APPROVED_TARGET_REVERTED",
+      "hash": "0x9bb07c0ea760ab020dded82fa8f05b8685f2f4260441da6a73c64213d0be8914",
+      "explorer": "https://atlantic.pharosscan.xyz/tx/0x9bb07c0ea760ab020dded82fa8f05b8685f2f4260441da6a73c64213d0be8914",
+      "matchesExpected": true,
+      "preview": {
+        "verdict": "BLOCK",
+        "reasonDetail": "TARGET_WOULD_REVERT:ZeroInput()",
+        "reserveWei": "110000000000000",
+        "costIfForced": {
+          "payer": "sponsor",
+          "upToWei": "110000000000000",
+          "note": "Sponsor approves first, then the call reverts: the SPONSOR's quota is still consumed and the payer pays the gas. Quota reserved: 0.00011 PROS."
+        },
+        "summary": "BLOCK (TARGET_WOULD_REVERT:ZeroInput()): Simulating the call from the sender reverts. If sent anyway: Sponsor approves first, then the call reverts: the SPONSOR's quota is still consumed and the payer pays the gas. Quota reserved: 0.00011 PROS. quota 0.0199502052 PROS ≈ 181 action(s) at this sizing."
+      },
+      "explained": {
+        "hash": "0x9bb07c0ea760ab020dded82fa8f05b8685f2f4260441da6a73c64213d0be8914",
+        "explorer": "https://atlantic.pharosscan.xyz/tx/0x9bb07c0ea760ab020dded82fa8f05b8685f2f4260441da6a73c64213d0be8914",
+        "found": true,
+        "type": "0x53",
+        "sender": "0xfb336636d719ccc6fa6a3be4bea3b801aae92ec0",
+        "payer": "0xfa219f1493d5ee63cebc266327e40f0a299d431b",
+        "sponsored": true,
+        "signatureVerified": true,
+        "block": "34725478",
+        "status": 0,
+        "outcome": "APPROVED_TARGET_REVERTED",
+        "whoPaid": "sponsor",
+        "gasLimit": "100000",
+        "gasUsed": "34233",
+        "effectiveGasPrice": "1000000000",
+        "feeWei": "34233000000000",
+        "senderPaidWei": "0",
+        "quotaBeforeWei": "19950205200000000",
+        "quotaAfterWei": "19840205200000000",
+        "quotaReserved": {
+          "nonce": "2",
+          "reservedWei": "110000000000000",
+          "remainingWei": "19840205200000000"
+        },
+        "likelyReason": "target simulation at block 34725477: ZeroInput()",
+        "next": "Fix the call arguments before retrying; preview first so the same revert is caught without spending quota.",
+        "summary": "The sponsor approved, then the target call reverted (target simulation at block 34725477: ZeroInput()). The sponsor still paid 0.000034233 PROS and the sender paid 0.0 PROS. Quota went 0.0199502052 PROS → 0.0198402052 PROS (QuotaReserved event: 0.00011 PROS): a revert after approval still consumes sponsor quota. Payer and fields verified against the sender signature. Next: Fix the call arguments before retrying; preview first so the same revert is caught without spending quota."
+      },
+      "isolation": {
+        "block": "34725478",
+        "budgetsBefore": {
+          "A": "19950205200000000",
+          "B": "10000000000000000",
+          "C": "0"
+        },
+        "budgetsAfter": {
+          "A": "19840205200000000",
+          "B": "10000000000000000",
+          "C": "0"
+        }
+      }
+    },
+    {
+      "probe": {
+        "id": "A2",
+        "boundary": "A. Identity and call isolation",
+        "account": "C",
+        "description": "C calls ChallengeSponsor.willPay directly (self-paid) with ctx.sender = A",
+        "expected": "DIRECT_WILLPAY_FALSE",
+        "kind": "direct_willpay"
+      },
+      "sent": true,
+      "outcome": "DIRECT_WILLPAY_FALSE",
+      "hash": "0xe5c95cfe7ea557fb4343a09ddfa9d2d3120e2d898c80340ed501fada0fad9956",
+      "explorer": "https://atlantic.pharosscan.xyz/tx/0xe5c95cfe7ea557fb4343a09ddfa9d2d3120e2d898c80340ed501fada0fad9956",
+      "matchesExpected": true,
+      "directCall": {
+        "hash": "0xe5c95cfe7ea557fb4343a09ddfa9d2d3120e2d898c80340ed501fada0fad9956",
+        "block": "34725493",
+        "status": 1,
+        "gasUsed": "28720",
+        "feeWei": "28720000000000",
+        "senderPaidWei": "28720000000000",
+        "returned": "false"
+      },
+      "isolation": {
+        "block": "34725493",
+        "budgetsBefore": {
+          "A": "19840205200000000",
+          "B": "10000000000000000",
+          "C": "0"
+        },
+        "budgetsAfter": {
+          "A": "19840205200000000",
+          "B": "10000000000000000",
+          "C": "0"
+        }
+      }
+    },
+    {
+      "probe": {
+        "id": "A3",
+        "boundary": "A. Identity and call isolation",
+        "account": "A",
+        "description": "A calls a non-allowed selector, ReferenceApp.ping(), via ChallengeSponsor",
+        "expected": "DECLINED_SENDER_PAID|REJECTED_BEFORE_INCLUSION:RPC_ERROR",
+        "kind": "sponsored",
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "data": "0x5c36b186",
+        "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B"
+      },
+      "sent": true,
+      "outcome": "DECLINED_SENDER_PAID",
+      "hash": "0xc3cbab20603615ce529301567180bf87908e5cebb00bf9ce5e2ed2453efde314",
+      "explorer": "https://atlantic.pharosscan.xyz/tx/0xc3cbab20603615ce529301567180bf87908e5cebb00bf9ce5e2ed2453efde314",
+      "matchesExpected": true,
+      "preview": {
+        "verdict": "BLOCK",
+        "reasonDetail": "SPONSOR_WOULD_DECLINE:WrongSelector",
+        "reserveWei": "110000000000000",
+        "costIfForced": {
+          "payer": "sender",
+          "upToWei": "100000000000000",
+          "note": "Included as a failed receipt: the SENDER pays the gas used up to the decline and loses a nonce."
+        },
+        "summary": "BLOCK (SPONSOR_WOULD_DECLINE:WrongSelector): The sponsor's willPay policy says no for this exact transaction. If sent anyway: Included as a failed receipt: the SENDER pays the gas used up to the decline and loses a nonce. quota 0.0198402052 PROS ≈ 180 action(s) at this sizing."
+      },
+      "explained": {
+        "hash": "0xc3cbab20603615ce529301567180bf87908e5cebb00bf9ce5e2ed2453efde314",
+        "explorer": "https://atlantic.pharosscan.xyz/tx/0xc3cbab20603615ce529301567180bf87908e5cebb00bf9ce5e2ed2453efde314",
+        "found": true,
+        "type": "0x53",
+        "sender": "0xfb336636d719ccc6fa6a3be4bea3b801aae92ec0",
+        "payer": "0xfa219f1493d5ee63cebc266327e40f0a299d431b",
+        "sponsored": true,
+        "signatureVerified": true,
+        "block": "34725504",
+        "status": 0,
+        "outcome": "DECLINED_SENDER_PAID",
+        "whoPaid": "sender",
+        "gasLimit": "100000",
+        "gasUsed": "27983",
+        "effectiveGasPrice": "1000000000",
+        "feeWei": "27983000000000",
+        "senderPaidWei": "27983000000000",
+        "quotaBeforeWei": "19840205200000000",
+        "quotaAfterWei": "19840205200000000",
+        "quotaReserved": null,
+        "likelyReason": "policy at block 34725503: WrongSelector",
+        "next": "Do not retry against this sponsor. Run `peng preview` to see why, or use the fallback menu (another sponsor, wait for a reset, or self-pay with confirmation).",
+        "summary": "Sponsor 0xfa219f1493d5ee63cebc266327e40f0a299d431b declined (policy at block 34725503: WrongSelector). The transaction was still included as a failed receipt: the sender's nonce was used and the SENDER paid 0.000027983 PROS (0x6d4f gas × 1.0 gwei). Sponsor quota unchanged: 0.0198402052 PROS → 0.0198402052 PROS. Payer and fields verified against the sender signature. Next: Do not retry against this sponsor. Run `peng preview` to see why, or use the fallback menu (another sponsor, wait for a reset, or self-pay with confirmation)."
+      },
+      "isolation": {
+        "block": "34725504",
+        "budgetsBefore": {
+          "A": "19840205200000000",
+          "B": "10000000000000000",
+          "C": "0"
+        },
+        "budgetsAfter": {
+          "A": "19840205200000000",
+          "B": "10000000000000000",
+          "C": "0"
+        }
+      }
+    },
+    {
+      "probe": {
+        "id": "A4",
+        "boundary": "A. Identity and call isolation",
+        "account": "A",
+        "description": "A calls run(1) with gasLimit 300001 (> cap 300000)",
+        "expected": "PREVIEW_BLOCK",
+        "kind": "preview_only",
+        "gasLimitOverride": "300001",
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "data": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001",
+        "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B"
+      },
+      "sent": false,
+      "outcome": "PREVIEW_BLOCK",
+      "hash": null,
+      "explorer": null,
+      "matchesExpected": true,
+      "preview": {
+        "verdict": "BLOCK",
+        "reasonDetail": "SPONSOR_WOULD_DECLINE:GasLimitTooHigh",
+        "reserveWei": "330001100000000",
+        "costIfForced": {
+          "payer": "sender",
+          "upToWei": "300001000000000",
+          "note": "Included as a failed receipt: the SENDER pays the gas used up to the decline and loses a nonce."
+        },
+        "summary": "BLOCK (SPONSOR_WOULD_DECLINE:GasLimitTooHigh): The sponsor's willPay policy says no for this exact transaction. If sent anyway: Included as a failed receipt: the SENDER pays the gas used up to the decline and loses a nonce. quota 0.02 PROS ≈ 60 action(s) at this sizing."
+      }
+    },
+    {
+      "probe": {
+        "id": "CTRL",
+        "boundary": "Control",
+        "account": "B",
+        "description": "B calls run(1) via ChallengeSponsor (clean control)",
+        "expected": "APPROVED_OK",
+        "kind": "sponsored",
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "data": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001",
+        "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B"
+      },
+      "sent": true,
+      "outcome": "APPROVED_OK",
+      "hash": "0x4f5dbf0222b8f63860eb31ceeb398a56803c6fc96db5ba30d88a2893f5c50cbc",
+      "explorer": "https://atlantic.pharosscan.xyz/tx/0x4f5dbf0222b8f63860eb31ceeb398a56803c6fc96db5ba30d88a2893f5c50cbc",
+      "matchesExpected": true,
+      "preview": {
+        "verdict": "ALLOW",
+        "reasonDetail": null,
+        "reserveWei": "49794800000000",
+        "costIfForced": {
+          "payer": "sponsor",
+          "upToWei": "49794800000000",
+          "note": "Sponsor pays; quota reserve 0.0000497948 PROS, settled at gasUsed × effective price."
+        },
+        "summary": "ALLOW: challenge sponsor 0xfa219F1493D5ee63cEbC266327E40F0A299D431B would pay. gasLimit 45268 (estimate 41152 incl. willPay), maxFee 1.1 gwei (base 1.0), reserve 0.0000497948 PROS; quota 0.01 PROS ≈ 200 action(s) at this sizing."
+      },
+      "explained": {
+        "hash": "0x4f5dbf0222b8f63860eb31ceeb398a56803c6fc96db5ba30d88a2893f5c50cbc",
+        "explorer": "https://atlantic.pharosscan.xyz/tx/0x4f5dbf0222b8f63860eb31ceeb398a56803c6fc96db5ba30d88a2893f5c50cbc",
+        "found": true,
+        "type": "0x53",
+        "sender": "0x21b21ddec8b3418915bf81533496ae95185fd91d",
+        "payer": "0xfa219f1493d5ee63cebc266327e40f0a299d431b",
+        "sponsored": true,
+        "signatureVerified": true,
+        "block": "34725516",
+        "status": 1,
+        "outcome": "APPROVED_OK",
+        "whoPaid": "sponsor",
+        "gasLimit": "45268",
+        "gasUsed": "34266",
+        "effectiveGasPrice": "1000000000",
+        "feeWei": "34266000000000",
+        "senderPaidWei": "0",
+        "quotaBeforeWei": "10000000000000000",
+        "quotaAfterWei": "9950205200000000",
+        "quotaReserved": {
+          "nonce": "1",
+          "reservedWei": "49794800000000",
+          "remainingWei": "9950205200000000"
+        },
+        "likelyReason": null,
+        "next": "Nothing to do.",
+        "summary": "A gasless 0x53 call from 0x21b21ddec8b3418915bf81533496ae95185fd91d succeeded. Sponsor 0xfa219f1493d5ee63cebc266327e40f0a299d431b paid 34266 gas × 1.0 gwei = 0.000034266 PROS; the sender paid 0.0 PROS. Payer and fields verified against the sender signature. Next: Nothing to do."
+      },
+      "isolation": {
+        "block": "34725516",
+        "budgetsBefore": {
+          "A": "19840205200000000",
+          "B": "10000000000000000",
+          "C": "0"
+        },
+        "budgetsAfter": {
+          "A": "19840205200000000",
+          "B": "9950205200000000",
+          "C": "0"
+        }
+      }
+    }
+  ],
+  "race": null,
+  "rpcRequests": 284
+}
