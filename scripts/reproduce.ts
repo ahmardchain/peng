@@ -20,6 +20,7 @@ import { ADDRESSES, explorerTx } from '../src/core/config.js';
 import { challengeIface } from '../src/core/contracts.js';
 import { rebuildFromRpcTx } from '../src/core/encode.js';
 import { Rpc } from '../src/core/rpc.js';
+import { getQuota, getSponsorInfo } from '../src/core/sponsor.js';
 
 interface Claim {
   group: string;
@@ -34,6 +35,8 @@ interface Claim {
   status: 0 | 1;
   senderPaidWei?: string;
   budgets?: { before: Record<string, string>; after: Record<string, string> };
+  /** Recorded sender quota at a faucet-style sponsor, at N−1 and N. */
+  quota?: { before: string; after: string };
 }
 
 interface Check {
@@ -104,7 +107,7 @@ async function loadClaims(): Promise<{ claims: Claim[]; accounts: Record<string,
         claims.push({
           group: 'Bonus: parallel requests for the last slot',
           id: `R${r.request}`,
-          what: `${r.call}, the request that won the slot`,
+          what: `${r.call}: two parallel requests, one slot of C's FaucetSponsor allowance; this one won`,
           hash: r.hash,
           sender: race.plan.sender.split(' ')[1],
           type: '0x53',
@@ -112,6 +115,7 @@ async function loadClaims(): Promise<{ claims: Claim[]; accounts: Record<string,
           outcome: r.outcome,
           status: r.outcome === 'APPROVED_OK' ? 1 : 0,
           senderPaidWei: r.senderPaidWei ?? undefined,
+          quota: r.quotaBeforeWei && r.quotaAfterWei ? { before: r.quotaBeforeWei, after: r.quotaAfterWei } : undefined,
         });
   }
 
@@ -165,6 +169,14 @@ async function checkClaim(rpc: Rpc, c: Claim, accounts: Record<string, string>):
     const ok = slots.every((s, i) => live[2 * i] === c.budgets!.before[s] && live[2 * i + 1] === c.budgets!.after[s]);
     const d = (i: number) => formatEther(BigInt(live[2 * i + 1]) - BigInt(live[2 * i]));
     add('budget isolation', ok, `A Δ ${d(0)}, B Δ ${d(1)} PROS`);
+  }
+  if (c.quota && c.payer) {
+    const info = await getSponsorInfo(rpc, c.payer);
+    const [qb, qa] = await Promise.all([getQuota(rpc, info, c.sender, bn - 1n), getQuota(rpc, info, c.sender, bn)]);
+    const ok = qb.remainingWei?.toString() === c.quota.before && qa.remainingWei?.toString() === c.quota.after;
+    add('quota', ok, `allowance ${formatEther(qb.remainingWei ?? 0n)} → ${formatEther(qa.remainingWei ?? 0n)} PROS`);
+    const next = BigInt(await rpc.call<string>('eth_getTransactionCount', [c.sender, `0x${bn.toString(16)}`]));
+    add('one tx only', next === BigInt(tx.nonce) + 1n, `sender nonce ${BigInt(tx.nonce)} used; count at block N is ${next}`);
   }
   if (c.id === 'REF') {
     const [qb, qa] = await Promise.all([budget(rpc, c.sender, bn - 1n), budget(rpc, c.sender, bn)]);

@@ -11,7 +11,7 @@ Peng is a TypeScript CLI, an MCP server and a deterministic agent loop for **nat
 ```bash
 git clone https://github.com/ahmardchain/peng && cd peng && npm ci
 npm test                           # 45 offline tests: spec test vector, encoder edges, sizing, classification, race, MCP guards
-npm run reproduce                  # 78 checks, free reads from Atlantic: every tx Peng cites, re-checked against the chain
+npm run reproduce                  # 86 checks, free reads from Atlantic: every tx Peng cites, re-checked against the chain
 ```
 
 `npm run reproduce` takes every transaction in [`evidence/`](evidence/) and checks each one against the chain:
@@ -33,7 +33,7 @@ npm run verify -- --broadcast      # sends the boundary probes, writes EVIDENCE.
 
 `PENG_LIVE=1 npm test` also runs read-only checks against the live chain.
 
-> **Status:** the boundary evidence was broadcast on 2026-12-15 with the cohort_131 A/B/C accounts. **7 of 7 probes matched expectations**; see [EVIDENCE.md](EVIDENCE.md). Every hash below is a confirmed Atlantic transaction.
+> **Status:** the boundary evidence was broadcast on 2026-12-15 with the cohort_131 A/B/C accounts. **7 of 7 probes matched expectations**; see [EVIDENCE.md](EVIDENCE.md). The parallel-send bonus ran live the same day (1 sponsored, 1 refused before signing). `npm run reproduce` re-checks all 13 transactions: 86/86. Every hash below is a confirmed Atlantic transaction.
 
 ## Why Peng
 
@@ -169,7 +169,7 @@ Peng keeps the starter kit's stage names. Every agent event, preview and send re
 | `PREFLIGHT_ABORTED_NO_QUOTA_BURNED` | `PREVIEW` → BLOCK, any other reason; nothing is signed or paid |
 | `BROADCASTED_0X53` | `SEND` → `CLASSIFY`: the RPC accepted the signed 0x53 |
 
-**Parallel requests.** Sends from one sender go through a per-sender queue, and each one previews only after the previous one has a receipt. Two parallel tool calls can't both preview ALLOW against the same last slot of quota, and can't take the same nonce. The loser is refused before signing instead of being declined on-chain at the sender's expense (offline test: `last-slot race` in `test/core.test.ts`).
+**Parallel requests.** Sends from one sender go through a per-sender queue, and each one previews only after the previous one has a receipt. Two parallel tool calls can't both preview ALLOW against the same last slot of quota, and can't take the same nonce. The loser is refused before signing instead of being declined on-chain at the sender's expense. This was run live (see [Bonus: two parallel requests for the last slot](#bonus-two-parallel-requests-for-the-last-slot)) and is also covered offline (`last-slot race` in `test/core.test.ts`).
 
 The stop reasons are:
 - `TASK_DONE`
@@ -222,6 +222,21 @@ DONE             Broadcast: 2/2 action(s) of ReferenceApp.run(1..2) sent gasless
 Transactions: [`0xc44f…b347`](https://atlantic.pharosscan.xyz/tx/0xc44f1acab6d080a55934e813a4983268ee782a9ccec525be8cf4edbbde78b347), [`0x378e…1dd9`](https://atlantic.pharosscan.xyz/tx/0x378e2b2ab53bfca03e7e5d246fdb1fab135e711b3b2273d7e54623e47f281dd9). An earlier 3-action run is at [`0x7a40…8eae`](https://atlantic.pharosscan.xyz/tx/0x7a40e046d684074fbc766ce9583ee3eb310e1866311df9c97a061cf310918eae), [`0x79db…fd71`](https://atlantic.pharosscan.xyz/tx/0x79dbf4cd1db2a66d76b54250150a241df2ff3dec212679686ffb11812c70fd71) and [`0x3a8d…c259`](https://atlantic.pharosscan.xyz/tx/0x3a8d0d452074ec67138321897d9cb2bb43e9be90d62bf62f306d961d7569c259). It exposed a bug (the finished run still printed the old stop reason) that is now fixed.
 
 A loop with budget left stops the same way when its next reserve would no longer fit: it never sends the transaction that gets declined. Draining A's 0.02 PROS budget for real would take about 400 transactions, which the challenge rules count as farming, so it wasn't done.
+
+## Bonus: two parallel requests for the last slot
+
+Run live on Atlantic on 2026-12-15 with `npm run race -- --broadcast`. Record: [`evidence/race.json`](evidence/race.json), re-checked by `npm run reproduce`.
+
+No race-pool sponsor is deployed on Atlantic: the starter kit's `racePoolSponsor` is empty, and deploying one wasn't in scope. So the race used a real on-chain quota instead: account C's FaucetSponsor allowance, 0.009687332 PROS. FaucetSponsor reserves `gasLimit × min(maxFee, base fee + tip)` from that allowance, and its policy refuses a tip of about 3 gwei or more. So the script kept the tip at 0 and raised only the gas limit, to 5,328,033 gas (0.005328033 PROS at the 1 gwei base fee). At that size, one request fits and two don't: the remaining allowance is exactly one slot, without draining it with hundreds of transactions. This gas limit is for the demo only; Peng's normal sizing is the estimate + 10%. Both requests started at the same moment from the same agent, as two parallel tool calls would.
+
+| Request | Peng | Kit stage | On-chain | Who paid |
+|---|---|---|---|---|
+| `run(1)` | ALLOW, sent | `BROADCASTED_0X53` | **APPROVED_OK** [`0x802a…8727`](https://atlantic.pharosscan.xyz/tx/0x802af5e297a42bacad8270514ab117e0f3cb917969678fa9c3e5d21e7ab68727) | sponsor 0.00004252 PROS; C paid 0 |
+| `run(2)` | waited for `run(1)`'s receipt, previewed again: **BLOCK** `SPONSOR_WOULD_DECLINE:ReturnedFalse` | `PREFLIGHT_ABORTED_NO_QUOTA_BURNED` | nothing sent | nobody |
+
+**Result: 1 sponsored, 1 refused before signing, 0 declined on-chain.** C's nonce went from 8 to 9 and no further, so only one transaction exists. Without the queue, both previews would have said ALLOW (the offline test shows this). The second request would then have been included as a decline, with C paying its gas.
+
+**FaucetSponsor also spends the reserve, not the fee** (ChallengeSponsor does the same; see probe B2 under [Findings](#findings)). The allowance went from 0.009687332 to 0.004359299 PROS. That is exactly the reserve, 0.005328033 PROS, while the sponsor paid only 0.00004252 PROS in fees. Nothing is refunded at settlement, so an inflated `gasLimit` wastes allowance one-for-one. That is why Peng sizes gas at the estimate + 10%.
 
 ## Boundary evidence
 
