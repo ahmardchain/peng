@@ -9,7 +9,7 @@ Peng is a TypeScript CLI, an MCP server and a deterministic agent loop for **nat
 ## Judges: verify in 60 seconds
 
 ```bash
-npm ci && npm test                 # 41 offline tests: spec test vector, encoder edges, sizing, classification, MCP guards
+npm ci && npm test                 # 42 offline tests: spec test vector, encoder edges, sizing, classification, MCP guards, skill file
 ```
 
 ```bash
@@ -21,6 +21,26 @@ npm run verify -- --broadcast      # sends the boundary probes, writes EVIDENCE.
 Then read [EVIDENCE.md](EVIDENCE.md) and [FEE-ATTRIBUTION.md](FEE-ATTRIBUTION.md). `PENG_LIVE=1 npm test` also runs read-only checks against the live chain.
 
 > **Status:** the boundary evidence was broadcast on 2026-12-15 with the cohort_131 A/B/C accounts. **7 of 7 probes matched expectations**; see [EVIDENCE.md](EVIDENCE.md). Every hash below is a confirmed Atlantic transaction.
+
+## Why Peng
+
+Most gasless agent loops handle an empty quota by stopping or by paying gas themselves. Peng stops *before* the transaction that would be declined, then finds a sponsor that will still pay, and finishes the task gaslessly:
+
+| At the quota edge, a loop that… | What the sender pays | Task finished? |
+|---|---|---|
+| keeps sending until a send fails | gas for every declined tx, because Atlantic includes declines | no |
+| stops on a quota check | 0 | no |
+| falls back to self-pay | the full gas | yes, with the user's gas |
+| **Peng, `--fallback auto`** | **0** | **yes, on another sponsor that previews ALLOW** |
+
+This was proven on Atlantic on 2026-12-15. Account C had zero ChallengeSponsor budget. Peng blocked the send, previewed FaucetSponsor as ALLOW, switched to it and sent 2 of 2 actions with **the sender paying 0 PROS** ([`0xc44f…b347`](https://atlantic.pharosscan.xyz/tx/0xc44f1acab6d080a55934e813a4983268ee782a9ccec525be8cf4edbbde78b347), [`0x378e…1dd9`](https://atlantic.pharosscan.xyz/tx/0x378e2b2ab53bfca03e7e5d246fdb1fab135e711b3b2273d7e54623e47f281dd9)); the full log is under [Agent loop](#agent-loop). Self-pay is still on the menu, but only with a human's `confirm:true`.
+
+What else Peng adds:
+
+- **10 MCP tools with no override.** An LLM can preview, send, inspect sponsors, set session caps and explain any transaction, but it cannot force a send Peng has blocked. Keys are never tool inputs, and a test checks that they never appear in output.
+- **A ready-made agent skill.** [`skills/peng/SKILL.md`](skills/peng/SKILL.md) tells an agent when to preview, how to read each block reason and outcome, and what it must never do without a human (self-pay, spending from the funder key).
+- **Sponsor-aware sizing.** ChallengeSponsor reserves `gasLimit × maxFee`, but FaucetSponsor reserves `gasLimit × min(maxFee, baseFee + tip)`. Peng prices each one the way that sponsor prices it, so its action count matches the chain.
+- **Checked against the spec and the kit.** Peng has its own 0x53 encoder, tested against the spec's test vector. Where the kit, the spec and the chain disagree, Peng records it under [Findings](#findings): the payer signature fields, the payment-context field, the receipt's `payer` field and the inclusion of declines.
 
 ## The problem
 
@@ -105,6 +125,8 @@ claude mcp add peng -e PENG_ENV_FILE=/absolute/path/to/peng/.env -- node /absolu
 ```
 
 Keys are read from that `.env` file (`PENG_KEY_AGENT`, `PENG_KEY_A/B/C`). They are never tool inputs and never appear in tool output; a test asserts this. Once the package is published (`peng-pharos`), `npx -y -p peng-pharos peng-mcp` replaces the `node …` path.
+
+**Agent skill:** copy [`skills/peng/SKILL.md`](skills/peng/SKILL.md) into any skills folder that reads `SKILL.md` (for example `.claude/skills/peng/` in your project). It gives the agent the workflow (status → session caps → quota → preview → send → report), what each block reason means, and the actions that need a human's yes.
 
 Example prompts:
 

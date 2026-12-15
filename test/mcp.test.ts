@@ -57,3 +57,12 @@ describe('MCP server', () => {
     for (const o of outputs) expect(o.toLowerCase()).not.toContain(k);
   });
 });
+
+describe('skills/peng/SKILL.md', () => {
+  it('documents every MCP tool the server registers', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const skill = await readFile(new URL('../skills/peng/SKILL.md', import.meta.url), 'utf8');
+    expect(skill).toMatch(/^---\nname: peng\ndescription: .+\n---/);
+    for (const name of TOOL_NAMES) expect(skill).toContain(`\`${name}\``);
+  });
+});
