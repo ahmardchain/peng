@@ -26,7 +26,7 @@ Then read [EVIDENCE.md](EVIDENCE.md) and [FEE-ATTRIBUTION.md](FEE-ATTRIBUTION.md
 
 - **A sponsor decline still costs the sender.** A declined 0x53 transaction is included as a failed receipt: it uses the sender's nonce and the **sender pays the gas**. The spec says a decline is invalid and never included, but Atlantic includes it. Proven by Peng's probe A1 ([`0x41d3…c54f`](https://atlantic.pharosscan.xyz/tx/0x41d3727f5ddc48319fd9036033ec26ee0f98560f8d073d1d5fa5f6e877f0c54f)): C paid 0.00002898 PROS, and A's and B's budgets were unchanged.
 - **A revert still burns the sponsor's quota.** `willPay` runs and commits *before* the target call, so `run(0)` after approval still spends quota and the payer still pays. Proven on a public Atlantic tx: [`0x59d2…0458`](https://atlantic.pharosscan.xyz/tx/0x59d2581a7160416f3d78a24f4607cec7053c6ed5ab202871914772ed34240458) (sender paid 0, quota 0.02 → 0.01985).
-- **Naive fee sizing over-reserves 18–30×.** Quota sponsors reserve `gasLimit × maxFeePerGas` upfront. `eth_gasPrice` says 10 gwei while the base fee is 1 gwei, and a flat 150k gas limit is 3× what `run()` needs.
+- **Naive fee sizing over-reserves up to 30×.** Quota sponsors reserve `gasLimit × maxFeePerGas` upfront. `eth_gasPrice` says 10 gwei while the base fee is 1 gwei, and a flat 150k gas limit is 3× what `run()` needs.
 
 Agents learn by trying. On Pharos, trying costs money.
 
@@ -132,17 +132,46 @@ The stop reasons are:
 
 The dry run tracks a virtual quota, so it predicts the edge exactly where a broadcast would hit it. `--fallback auto` switches to another sponsor that previews ALLOW. For example, a fresh account with zero ChallengeSponsor budget falls back to FaucetSponsor. It never self-pays.
 
-Real output from a fresh, unfunded key (dry run, 2026-12-12):
+**At the quota edge (real broadcast, 2026-12-15).** Account C has zero ChallengeSponsor budget. Without fallback, the loop stops *before* sending anything that would be declined, and C pays nothing:
 
 ```
-CHECK_ACTIVATION agent 0x35e55Af5db5D4F27dAAe30CCAEE14Fd719e3E6f0
-NEEDS_ACTIVATION 0x35e5…E6f0 is NOT activated: it has never held PROS, so Pharos would refuse its transactions with errcode 80004 (INVALID_ACCOUNT_ADDRESS). Send it any amount once, even 1 wei, and it can run gasless after.
-ACTIVATE         no funder key; faucet path
-FALLBACK_MENU    Stopped: NEEDS_ACTIVATION: activate once, then rerun. …
-DONE             Dry run: 0/3 action(s) of ReferenceApp.run(1..3) would succeed gaslessly. Stopped: NEEDS_ACTIVATION. Sender paid 0.0 PROS.
+$ peng agent --account C --sponsor challenge --task "run 3" --broadcast
+CHECK_ACTIVATION activated (nonce 3, balance 0.0197323 PROS)
+INSPECT_SPONSOR  challenge sponsor 0xfa219F…9D431B: locked 409.98941547 PROS, cap 20.0 gwei, 0 failing check(s)
+QUOTA            0.0 PROS remaining
+PREVIEW          #1 BLOCK SPONSOR_WOULD_DECLINE:InsufficientBudget; reserve 0.00011 PROS, ≈0 left
+QUOTA            QUOTA LOW: stopping before a decline (the sender would pay for it).
+FALLBACK_MENU    Stopped: QUOTA_EXHAUSTED: SPONSOR_WOULD_DECLINE:InsufficientBudget.
+                   ✓ Switch to faucet sponsor 0x0873E8…dB1356: Preview ALLOW; ≈108 action(s) left there.
+                   ✗ Wait for a reset: This challenge sponsor has no automatic reset (fixed budget).
+                   ✓ Self-pay as a normal EIP-1559 transaction (needs a human confirm:true): Up to 0.0000351164 PROS …
+                   ✓ Stop and report: End the session; nothing else is sent.
+DONE             Broadcast: 0/3 action(s) … sent gaslessly. Stopped: QUOTA_EXHAUSTED. Sender paid 0.0 PROS.
 ```
 
-A broadcast run against the quota edge will be added here.
+With `--fallback auto`, it switches to the sponsor that previews ALLOW and finishes the task gaslessly:
+
+```
+$ peng agent --account C --sponsor challenge --task "run 2" --broadcast --fallback auto
+PREVIEW          #1 BLOCK SPONSOR_WOULD_DECLINE:InsufficientBudget; reserve 0.00011 PROS, ≈0 left
+QUOTA            QUOTA LOW: stopping before a decline (the sender would pay for it).
+FALLBACK         switching to 0x0873E8…dB1356 (Preview ALLOW; ≈171 action(s) left there.)
+INSPECT_SPONSOR  faucet sponsor 0x0873E8…dB1356: locked 999.949739763 PROS, cap 20.0 gwei, 0 failing check(s)
+QUOTA            0.00980176 PROS remaining (resets 2026-12-16T00:00:00.000Z)
+PREVIEW          #1 ALLOW; reserve 0.000057214 PROS, ≈171 left
+SEND             #1 signing 0x53 (nonce 6, gasLimit 57214, maxFee 1.1 gwei)
+CLASSIFY         #1 APPROVED_OK: … The sponsor paid 0.00004252 PROS; the sender paid 0.0 PROS.
+QUOTA            0.009744546 PROS remaining
+PREVIEW          #2 ALLOW; reserve 0.000057214 PROS, ≈170 left
+SEND             #2 signing 0x53 (nonce 7, gasLimit 57214, maxFee 1.1 gwei)
+CLASSIFY         #2 APPROVED_OK: … The sponsor paid 0.00004252 PROS; the sender paid 0.0 PROS.
+QUOTA            0.009687332 PROS remaining
+DONE             Broadcast: 2/2 action(s) of ReferenceApp.run(1..2) sent gaslessly. Stopped: TASK_DONE. Sender paid 0.0 PROS.
+```
+
+Transactions: [`0xc44f…b347`](https://atlantic.pharosscan.xyz/tx/0xc44f1acab6d080a55934e813a4983268ee782a9ccec525be8cf4edbbde78b347), [`0x378e…1dd9`](https://atlantic.pharosscan.xyz/tx/0x378e2b2ab53bfca03e7e5d246fdb1fab135e711b3b2273d7e54623e47f281dd9). An earlier 3-action run is at [`0x7a40…8eae`](https://atlantic.pharosscan.xyz/tx/0x7a40e046d684074fbc766ce9583ee3eb310e1866311df9c97a061cf310918eae), [`0x79db…fd71`](https://atlantic.pharosscan.xyz/tx/0x79dbf4cd1db2a66d76b54250150a241df2ff3dec212679686ffb11812c70fd71) and [`0x3a8d…c259`](https://atlantic.pharosscan.xyz/tx/0x3a8d0d452074ec67138321897d9cb2bb43e9be90d62bf62f306d961d7569c259). It exposed a bug (the finished run still printed the old stop reason) that is now fixed.
+
+A loop with budget left stops the same way when its next reserve would no longer fit: it never sends the transaction that gets declined. Draining A's 0.02 PROS budget for real would take about 400 transactions, which the challenge rules count as farming, so it wasn't done.
 
 ## Boundary evidence
 
@@ -182,7 +211,7 @@ Measured on Atlantic on 2026-12-12, block ≈34.50M:
 
 | | Peng sizing | Naive sizing (`eth_gasPrice` × 150k) |
 |---|---|---|
-| FaucetSponsor, `run(1)`, 0.01 PROS daily allowance | gas estimate 76,192 incl. `willPay` → limit 83,812 × 1.1 gwei = 0.0000922 PROS → **108 actions** | 0.0015 PROS → **6 actions** |
+| FaucetSponsor, `run(1)`, 0.01 PROS daily allowance | estimate 52,012 incl. `willPay` (76,192 on a sender's first call, when its allowance slot is created) → limit 57,214 × base fee 1 gwei = 0.0000572 PROS → **≈174 actions** | 150k limit × base fee = 0.00015 PROS → **66 actions** (FaucetSponsor prices at the base fee, so only the limit matters) |
 | ChallengeSponsor, `run(1)`, 0.01985 PROS budget | estimate 41,152 → limit 45,268 × 1.1 gwei = 0.0000498 PROS → **398 actions** | 0.0015 PROS → **13 actions** |
 
 Other findings:
@@ -194,6 +223,7 @@ Other findings:
 - **Settlement charges gasUsed, quota charges the reserve.** In B2 the sponsor paid 34,233 gas × 1 gwei, but A's quota fell by the full 0.00011 PROS reserve (gasLimit × maxFee). Tight sizing is what protects quota.
 - **Error codes differ between sources** (e.g. water level 159 vs 164, gas-price cap 160 vs 165). Peng matches node errors by name first.
 - **Estimation tells declines from reverts:** a sponsor decline reverts the estimate with empty data, while a target revert returns the target's error selector.
+- **FaucetSponsor reserves `gasLimit × min(maxFee, baseFee + tip)`**, not `× maxFee`. Measured: C's first faucet call deducted exactly 83,812 × 1 gwei. Peng prices faucet reserves this way and passes `gasPrice` on the `willPay` `eth_call`, so BASEFEE-priced policies see the real base fee.
 - `eth_getLogs` is limited to 1,000-block ranges, and archive `eth_call`/`eth_getBalance` at past blocks work on the public RPC.
 - `PaymentContext` field 6 is `maxPriorityFeePerGas` in the spec and `effectivePriorityFeePerGas` in the kit. The ABI type is identical, so the selector `0x1e0cf379` is the same.
 

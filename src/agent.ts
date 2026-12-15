@@ -163,6 +163,8 @@ export async function runAgent(o: AgentOptions): Promise<AgentReport> {
           emit('FALLBACK', `switching to ${alt.sponsor} (${alt.detail})`);
           sponsor = alt.sponsor;
           triedSponsors.add(sponsor.toLowerCase());
+          stopReason = 'TASK_DONE';
+          stopDetail = 'all actions completed';
           virtualSpent = 0n;
           await inspect();
           i--;

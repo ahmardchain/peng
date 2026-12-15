@@ -108,7 +108,8 @@ export async function checkPolicy(rpc: Rpc, info: SponsorInfo, f: SponsoredTxFie
     }
   }
   try {
-    const ret = await rpc.ethCall({ from: sender, to: info.address, data: sponsorIface.encodeFunctionData('willPay', [ctx]), gas: `0x${(5_000_000).toString(16)}` });
+    // Price the call so BASEFEE-priced policies see the real base fee (nodes use BASEFEE = 0 on unpriced eth_call).
+    const ret = await rpc.ethCall({ from: sender, to: info.address, data: sponsorIface.encodeFunctionData('willPay', [ctx]), gas: `0x${(5_000_000).toString(16)}`, gasPrice: `0x${f.maxFeePerGas.toString(16)}` });
     const canonicalTrue = ret === '0x' + '0'.repeat(63) + '1';
     return { source: 'willPay', approved: canonicalTrue, decision: canonicalTrue ? 'Approved' : ret === '0x' ? 'EmptyReturn' : 'ReturnedFalse' };
   } catch (err) {
@@ -162,7 +163,10 @@ export async function preview(rpc: Rpc, sender: string, req: CallRequest, opts: 
     payer: req.sponsor,
     payerData,
   };
-  const reserve = reserveWei(gasLimit, fees.maxFeePerGas);
+  // FaucetSponsor-style sponsors price the reserve at the effective price (base fee + tip, capped
+  // by maxFee), not at maxFee; ChallengeSponsor-style ones reserve gasLimit × maxFeePerGas.
+  const reservePrice = info.type === 'faucet' ? minBig(fees.maxFeePerGas, fees.baseFeeWei + fees.maxPriorityFeePerGas) : fees.maxFeePerGas;
+  const reserve = reserveWei(gasLimit, reservePrice);
 
   const [policy, target, quota] = await Promise.all([
     info.hasCode ? checkPolicy(rpc, info, fields, sender) : Promise.resolve<PolicyResult>({ source: 'none', approved: false, decision: 'NotAContract' }),
@@ -231,4 +235,8 @@ export async function preview(rpc: Rpc, sender: string, req: CallRequest, opts: 
     fields,
     summary,
   };
+}
+
+function minBig(a: bigint, b: bigint): bigint {
+  return a < b ? a : b;
 }
