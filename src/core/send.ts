@@ -9,6 +9,7 @@ import { explainNodeError, type Explanation } from './errors.js';
 import { preview, type CallRequest, type PreviewOptions, type PreviewResult } from './preview.js';
 import { RpcError, sleep, type Rpc } from './rpc.js';
 import { getQuota, getSponsorInfo } from './sponsor.js';
+import type { KitStage } from './stages.js';
 
 export type Outcome =
   | 'APPROVED_OK'
@@ -75,6 +76,10 @@ export interface SendResult {
     receiptPayer: string | null;
   };
   summary: string;
+  /** true if this send waited for an earlier send from the same sender to finish first. */
+  queued?: boolean;
+  /** The starter kit's name for where this send ended up. */
+  kitStage?: KitStage;
 }
 
 export interface SendOptions extends PreviewOptions {
@@ -94,14 +99,41 @@ export async function waitForReceipt(rpc: Rpc, hash: string, timeoutMs = SIZING_
   return null;
 }
 
+/**
+ * One queue per sender. Sends from the same sender run one at a time, and each one previews only
+ * after the previous one has a receipt (or timed out). Two parallel requests for the last quota
+ * slot therefore can't both preview ALLOW: the second sees the quota the first one used and is
+ * refused before signing, instead of being declined on-chain at the sender's expense. It also keeps
+ * two parallel sends from taking the same pending nonce.
+ */
+const sendQueues = new Map<string, Promise<unknown>>();
+
+/** true while a send from this sender is waiting or running in this process. */
+export function pendingSends(sender: string): boolean {
+  return sendQueues.has(sender.toLowerCase());
+}
+
 export async function sendGasless(rpc: Rpc, privateKey: string, sender: string, req: CallRequest, opts: SendOptions = {}): Promise<SendResult> {
+  const key = sender.toLowerCase();
+  const before = sendQueues.get(key);
+  const mine = (before ?? Promise.resolve()).catch(() => undefined).then(() => sendNow(rpc, privateKey, sender, req, opts));
+  sendQueues.set(key, mine);
+  try {
+    const r = await mine;
+    return before ? { ...r, queued: true } : r;
+  } finally {
+    if (sendQueues.get(key) === mine) sendQueues.delete(key);
+  }
+}
+
+async function sendNow(rpc: Rpc, privateKey: string, sender: string, req: CallRequest, opts: SendOptions): Promise<SendResult> {
   const p = await preview(rpc, sender, req, opts);
   const empty = {
     block: null, gasUsed: null, effectiveGasPrice: null, feeWei: null, senderBalanceBeforeWei: null, senderBalanceAfterWei: null,
     senderPaidWei: null, quotaBeforeWei: null, quotaAfterWei: null, quotaSpentWei: null, sponsorLockedBeforeWei: null, sponsorLockedAfterWei: null, receiptPayer: null,
   };
   if (p.verdict !== 'ALLOW' && !opts.force) {
-    return { sent: false, outcome: 'BLOCKED_BY_PENG', hash: null, explorer: null, preview: p, receipt: null, nodeError: null, evidence: empty, summary: `Not sent. ${p.summary}` };
+    return { sent: false, outcome: 'BLOCKED_BY_PENG', hash: null, explorer: null, preview: p, receipt: null, nodeError: null, evidence: empty, summary: `Not sent. ${p.summary}`, kitStage: p.kitStage };
   }
 
   const signed = signSponsored(privateKey, p.fields);
@@ -163,7 +195,7 @@ export async function sendGasless(rpc: Rpc, privateKey: string, sender: string, 
         : outcome === 'DECLINED_SENDER_PAID'
           ? `The sponsor declined. The transaction was still included as a failed receipt, used the sender's nonce, and the SENDER paid ${evidence.senderPaidWei ? formatEther(BigInt(evidence.senderPaidWei)) : '?'} PROS.`
           : `No receipt within the timeout. It may still land; check ${explorerTx(hash)} or run \`peng explain ${hash}\`.`;
-  return { sent: true, outcome, hash, explorer: explorerTx(hash), preview: p, receipt, nodeError: null, evidence, summary: `${summary} (${whoPaid} paid) ${explorerTx(hash)}` };
+  return { sent: true, outcome, hash, explorer: explorerTx(hash), preview: p, receipt, nodeError: null, evidence, summary: `${summary} (${whoPaid} paid) ${explorerTx(hash)}`, kitStage: 'BROADCASTED_0X53' };
 }
 
 async function lockedAt(rpc: Rpc, sponsor: string, block: bigint): Promise<bigint | null> {

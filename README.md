@@ -6,19 +6,32 @@
 
 Peng is a TypeScript CLI, an MCP server and a deterministic agent loop for **native 0x53 sponsored transactions** on Pharos Atlantic. It covers the full Track 3 loop, "activate once, run gasless after": activation check, one-time activation, 0x53 signing, quota-exhaustion handling, and a fallback menu when sponsorship is refused. Every step is guarded, so an LLM agent cannot learn the expensive edges by hitting them.
 
-## Judges: verify in 60 seconds
+## Judges: verify in 60 seconds (no keys, no PROS, no account)
 
 ```bash
-npm ci && npm test                 # 42 offline tests: spec test vector, encoder edges, sizing, classification, MCP guards, skill file
+git clone https://github.com/ahmardchain/peng && cd peng && npm ci
+npm test                           # 45 offline tests: spec test vector, encoder edges, sizing, classification, race, MCP guards
+npm run reproduce                  # 78 checks, free reads from Atlantic: every tx Peng cites, re-checked against the chain
 ```
 
+`npm run reproduce` takes every transaction in [`evidence/`](evidence/) and checks each one against the chain:
+- it is mined, from the recorded sender, with the recorded type and payer;
+- Peng's own 0x53 encoder rebuilds its exact bytes;
+- the receipt status matches the recorded outcome;
+- who paid matches: the sender's balance at block N−1 minus at N;
+- for the boundary run, A's and B's ChallengeSponsor budgets at N−1 and N match too.
+
+Every claim, with pharosscan links: **[SUBMISSION_PROOF.md](SUBMISSION_PROOF.md)**. Write-ups: [EVIDENCE.md](EVIDENCE.md), [FEE-ATTRIBUTION.md](FEE-ATTRIBUTION.md).
+
+To re-run the boundary probes with your own A/B/C keys (dedicated testnet wallets):
+
 ```bash
-cp .env.example .env               # add the A/B/C challenge keys (dedicated testnet wallets)
+cp .env.example .env
 npm run verify                     # dry run: snapshots + every preview + the planned spend, sends nothing
 npm run verify -- --broadcast      # sends the boundary probes, writes EVIDENCE.md + FEE-ATTRIBUTION.md
 ```
 
-Then read [EVIDENCE.md](EVIDENCE.md) and [FEE-ATTRIBUTION.md](FEE-ATTRIBUTION.md). `PENG_LIVE=1 npm test` also runs read-only checks against the live chain.
+`PENG_LIVE=1 npm test` also runs read-only checks against the live chain.
 
 > **Status:** the boundary evidence was broadcast on 2026-12-15 with the cohort_131 A/B/C accounts. **7 of 7 probes matched expectations**; see [EVIDENCE.md](EVIDENCE.md). Every hash below is a confirmed Atlantic transaction.
 
@@ -78,6 +91,8 @@ A BLOCK comes with `costIfForced`: who would pay what if it were sent anyway.
 
 Outcomes after sending: `APPROVED_OK`, `APPROVED_TARGET_REVERTED`, `DECLINED_SENDER_PAID`, `REJECTED_BEFORE_INCLUSION:<code>`, `TIMEOUT_INCONCLUSIVE`. Each is backed by the sender's balance at block N−1 vs N, the sponsor's per-sender quota at N−1 vs N, and the receipt's logs.
 
+`REJECTED_BEFORE_INCLUSION` covers every error the node returns before inclusion: no receipt, no nonce used, nobody pays. Peng matches the error by its node name first and its code second, because the codes differ between sources: water level `TX_SPONSOR_BELOW_WATER_LEVEL` (159 or 164), gas-price cap `TX_SPONSOR_GASPRICE_TOO_HIGH` (160 or 165), `TX_SPONSOR_WITHDRAW_PENDING` (161), `TX_GAS_PAYER_AUTH_NULL` (104), `TX_DECODE_FAILED` (non-canonical `r`/`s`, which Peng's encoder never produces), `TX_TYPE_NOT_SUPPORT` and 80004 (not activated). Each one maps to a plain-English reason, who paid and a fix (`src/core/errors.ts`, tested in `test/core.test.ts`).
+
 **Guard philosophy:** an LLM agent should be *unable* to waste quota or the user's gas. Peng refuses to send anything that would be declined (the sender pays), would revert (the sponsor's quota burns), or uses an inflated fee or gas limit (it over-reserves quota). The MCP server has no override flag. Self-paying needs an explicit `confirm:true` from a human.
 
 ## Commands
@@ -94,7 +109,7 @@ Outcomes after sending: `APPROVED_OK`, `APPROVED_TARGET_REVERTED`, `DECLINED_SEN
 | `peng agent --task "run 5" [--broadcast]` | Deterministic agent loop (below). Dry run unless `--broadcast`. |
 | `peng verify [--broadcast]` | Boundary verification with A/B/C → `evidence/` and the two write-ups. |
 
-Run them with `npx tsx src/cli.ts <cmd>` from a checkout, or `peng <cmd>` after `npm run build && npm link`.
+Run them with `npx -y github:ahmardchain/peng <cmd>` with no checkout, `npx tsx src/cli.ts <cmd>` from a checkout, or `peng <cmd>` after `npm run build && npm link`.
 
 ## MCP tools
 
@@ -112,19 +127,21 @@ Each tool returns a one-paragraph plain-English `summary` plus structured JSON.
 | `session_start` / `session_status` | Hard caps (`maxActions`, `maxSponsorPros`, `allowedTargets`) enforced by `send_gasless`. |
 | `self_pay` | Fallback (c): quotes the cost; sends only with `confirm:true`. |
 
-**Claude Code** (from a checkout, after `npm ci && npm run build`):
+**One line, no checkout** (npm builds Peng straight from GitHub; nothing is published to npm):
 
 ```bash
-claude mcp add peng -e PENG_ENV_FILE=/absolute/path/to/peng/.env -- node /absolute/path/to/peng/dist/mcp.js
+claude mcp add peng -e PENG_ENV_FILE=/absolute/path/to/.env -- npx -y github:ahmardchain/peng mcp
 ```
 
-**Cursor** (`.cursor/mcp.json`):
+**Cursor** (`.cursor/mcp.json`) or **Claude Desktop** (`claude_desktop_config.json`):
 
 ```json
-{ "mcpServers": { "peng": { "command": "node", "args": ["/absolute/path/to/peng/dist/mcp.js"], "env": { "PENG_ENV_FILE": "/absolute/path/to/peng/.env" } } } }
+{ "mcpServers": { "peng": { "command": "npx", "args": ["-y", "github:ahmardchain/peng", "mcp"], "env": { "PENG_ENV_FILE": "/absolute/path/to/.env" } } } }
 ```
 
-Keys are read from that `.env` file (`PENG_KEY_AGENT`, `PENG_KEY_A/B/C`). They are never tool inputs and never appear in tool output; a test asserts this. Once the package is published (`peng-pharos`), `npx -y -p peng-pharos peng-mcp` replaces the `node …` path.
+From a checkout, after `npm ci && npm run build`, use `node /absolute/path/to/peng/dist/mcp.js` in place of `npx -y github:ahmardchain/peng mcp`.
+
+Keys are read from the `.env` file that `PENG_ENV_FILE` names (`PENG_KEY_AGENT`, `PENG_KEY_A/B/C`; see [`.env.example`](.env.example)). They are never tool inputs and never appear in tool output; a test asserts this.
 
 **Agent skill:** copy [`skills/peng/SKILL.md`](skills/peng/SKILL.md) into any skills folder that reads `SKILL.md` (for example `.claude/skills/peng/` in your project). It gives the agent the workflow (status → session caps → quota → preview → send → report), what each block reason means, and the actions that need a human's yes.
 
@@ -142,6 +159,17 @@ peng agent --account AGENT --sponsor challenge --task "run 5" [--broadcast] [--m
 ```
 
 `CHECK_ACTIVATION → (NEEDS_ACTIVATION → ACTIVATE) → INSPECT_SPONSOR → QUOTA → loop{ PREVIEW → SEND → CLASSIFY → QUOTA } → STOP(reason) → FALLBACK_MENU`
+
+Peng keeps the starter kit's stage names. Every agent event, preview and send result carries a `kitStage` field, so Peng's output can be read next to the kit's reference loop:
+
+| Kit stage | Peng state |
+|---|---|
+| `NEEDS_ONE_TIME_ACTIVATION` | `NEEDS_ACTIVATION`: preview reason `NOT_ACTIVATED` |
+| `READY_FOR_GASLESS_EXECUTION` | `PREVIEW` → ALLOW |
+| `PREFLIGHT_ABORTED_NO_QUOTA_BURNED` | `PREVIEW` → BLOCK, any other reason; nothing is signed or paid |
+| `BROADCASTED_0X53` | `SEND` → `CLASSIFY`: the RPC accepted the signed 0x53 |
+
+**Parallel requests.** Sends from one sender go through a per-sender queue, and each one previews only after the previous one has a receipt. Two parallel tool calls can't both preview ALLOW against the same last slot of quota, and can't take the same nonce. The loser is refused before signing instead of being declined on-chain at the sender's expense (offline test: `last-slot race` in `test/core.test.ts`).
 
 The stop reasons are:
 - `TASK_DONE`

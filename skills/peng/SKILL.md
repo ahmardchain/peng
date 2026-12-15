@@ -81,12 +81,12 @@ The fallback menu lists only options that are available right now:
 
 ## Setup
 
-From a checkout of github.com/ahmardchain/peng: run `npm ci && npm run build`, copy `.env.example` to `.env` and add testnet keys. Then register the server.
+The server needs a `.env` file with testnet keys (see `.env.example` in github.com/ahmardchain/peng). Then register it; npm builds it straight from GitHub, and nothing is published to npm.
 
 **Claude Code:**
 
 ```bash
-claude mcp add peng -e PENG_ENV_FILE=/absolute/path/to/peng/.env -- node /absolute/path/to/peng/dist/mcp.js
+claude mcp add peng -e PENG_ENV_FILE=/absolute/path/to/.env -- npx -y github:ahmardchain/peng mcp
 ```
 
-**Other MCP clients:** run `node dist/mcp.js` with `PENG_ENV_FILE` set to that `.env` path.
+**Other MCP clients:** command `npx`, args `["-y", "github:ahmardchain/peng", "mcp"]`, with `PENG_ENV_FILE` set to the absolute path of that `.env`.

@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "bin": {
+    "peng-pharos": "dist/cli.js",
     "peng": "dist/cli.js",
     "peng-mcp": "dist/mcp.js"
   },
@@ -23,6 +24,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "peng": "tsx src/cli.ts",
     "verify": "tsx scripts/verify.ts",
+    "reproduce": "tsx scripts/reproduce.ts",
+    "race": "tsx scripts/race.ts",
     "mcp": "tsx src/mcp.ts",
     "prepare": "npm run build"
   },

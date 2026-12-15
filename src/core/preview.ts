@@ -12,6 +12,7 @@
  * BLOCK means "sending this would waste someone's money": a decline charges the sender, a revert
  * burns the sponsor's quota, and an inflated fee or limit over-reserves quota.
  */
+import { kitStageForPreview, type KitStage } from './stages.js';
 import { formatEther, formatUnits } from 'ethers';
 import { CHAIN_ID, NATIVE_SYMBOL, SIZING_DEFAULTS } from './config.js';
 import { CHALLENGE_DECISIONS, challengeIface, decodeRevert, sponsorIface } from './contracts.js';
@@ -69,6 +70,8 @@ export interface PreviewResult {
   /** Unsigned fields Peng would sign (nonce = the sender's pending nonce). */
   fields: SponsoredTxFields;
   summary: string;
+  /** The starter kit's stage name for this verdict. */
+  kitStage: KitStage;
 }
 
 export interface PreviewOptions {
@@ -78,6 +81,8 @@ export interface PreviewOptions {
   gasLimitOverride?: bigint;
   /** Override maxFeePerGas (verify only). */
   maxFeeOverride?: bigint;
+  /** Priority fee (tip). Peng's default is 0; only the race demo raises it, to size a one-slot edge. */
+  tipOverride?: bigint;
 }
 
 export function buildContext(f: SponsoredTxFields, sender: string) {
@@ -141,6 +146,7 @@ export async function preview(rpc: Rpc, sender: string, req: CallRequest, opts: 
   const activated = isActivated(balance, nonce);
   const fees = planFees(block.baseFeePerGas, info.maxGasPriceWei);
   if (opts.maxFeeOverride !== undefined) fees.maxFeePerGas = opts.maxFeeOverride;
+  if (opts.tipOverride !== undefined) fees.maxPriorityFeePerGas = opts.tipOverride;
   const capGas = info.maxGasLimitPerTx;
 
   // Sizing: estimate with payer so willPay's gas is included.
@@ -234,6 +240,7 @@ export async function preview(rpc: Rpc, sender: string, req: CallRequest, opts: 
     costIfForced,
     fields,
     summary,
+    kitStage: kitStageForPreview({ verdict, reason }),
   };
 }
 
