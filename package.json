@@ -21,11 +21,12 @@
     "build": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:live": "PENG_LIVE=1 vitest run test/live",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json",
     "peng": "tsx src/cli.ts",
     "verify": "tsx scripts/verify.ts",
     "reproduce": "tsx scripts/reproduce.ts",
     "race": "tsx scripts/race.ts",
+    "site": "node scripts/site.mjs",
     "mcp": "tsx src/mcp.ts",
     "prepare": "npm run build"
   },
@@ -45,6 +46,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

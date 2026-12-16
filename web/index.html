@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peng: gasless Pharos for AI agents</title>
+<meta name="description" content="Peng lets any AI agent send gasless Pharos transactions, and makes sure it never wastes the sponsor's quota or the user's gas. Check any Atlantic transaction and re-check every claim live.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Ctext x='16' y='22' font-family='system-ui' font-size='17' font-weight='700' fill='white' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="#">Peng</a>
+  <nav>
+    <a href="#explain">Who paid?</a>
+    <a href="#proof">Proof</a>
+    <a href="#edge">Quota edge</a>
+    <a href="#race">Race</a>
+    <a href="#use">Use it</a>
+    <a href="https://github.com/ahmardchain/peng">GitHub ↗</a>
+  </nav>
+</header>
+
+<main>
+<section class="wrap hero">
+  <p class="eyebrow">Build Gasless on Pharos · Track 3 · Atlantic testnet (688689)</p>
+  <h1>Gasless Pharos for AI agents, without wasting anyone's gas.</h1>
+  <p class="lede">Peng is an MCP server, CLI and agent loop for native 0x53 sponsored transactions. It checks every call before signing: a sponsor decline still costs the sender on Atlantic, and a reverted call still burns the sponsor's quota. When quota runs out, it switches to a sponsor that will still pay.</p>
+  <ul class="facts">
+    <li><strong>10</strong> MCP tools, no override flag</li>
+    <li><strong>7/7</strong> boundary probes as expected</li>
+    <li><strong>86/86</strong> on-chain checks, no keys needed</li>
+    <li><strong>0 PROS</strong> paid by the agent at the quota edge</li>
+  </ul>
+</section>
+
+<section id="explain" class="wrap panel">
+  <h2>Who paid for this transaction?</h2>
+  <p>Paste any Atlantic transaction hash. Peng's own <code>explain</code> runs in your browser: it reads the transaction, the receipt, the sender's balance at the block before and after, and the sponsor's quota records.</p>
+  <form id="explain-form" class="row">
+    <input id="hash" name="hash" placeholder="0x…" spellcheck="false" autocomplete="off" aria-label="Transaction hash">
+    <button type="submit">Explain</button>
+  </form>
+  <p class="samples">Try:
+    <button type="button" class="chip" data-hash="0x4f5dbf0222b8f63860eb31ceeb398a56803c6fc96db5ba30d88a2893f5c50cbc">sponsored, OK</button>
+    <button type="button" class="chip" data-hash="0x41d3727f5ddc48319fd9036033ec26ee0f98560f8d073d1d5fa5f6e877f0c54f">declined, sender paid</button>
+    <button type="button" class="chip" data-hash="0x9bb07c0ea760ab020dded82fa8f05b8685f2f4260441da6a73c64213d0be8914">approved, then reverted</button>
+    <button type="button" class="chip" data-hash="0x802af5e297a42bacad8270514ab117e0f3cb917969678fa9c3e5d21e7ab68727">race winner</button>
+  </p>
+  <div id="explain-out" aria-live="polite"></div>
+</section>
+
+<section id="proof" class="wrap">
+  <h2>Re-check every claim, live</h2>
+  <p>These are the <span id="claim-count">13</span> Atlantic transactions Peng cites. The button runs the same checks as <code>npm run reproduce</code>, from your browser. For each transaction it checks:</p>
+  <ul>
+    <li>the sender, type and payer;</li>
+    <li>that Peng's encoder rebuilds the exact bytes;</li>
+    <li>the receipt status;</li>
+    <li>who paid, from the sender's balance at block N−1 and N;</li>
+    <li>for the boundary run, both A's and B's budgets.</li>
+  </ul>
+  <div class="row">
+    <button id="verify-all" type="button">Verify all on Atlantic</button>
+    <span id="verify-summary" class="muted" aria-live="polite"></span>
+  </div>
+  <div class="scroll">
+    <table id="claims">
+      <thead><tr><th>#</th><th>Group</th><th>What</th><th>Recorded outcome</th><th>Tx</th><th>Checks</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="edge" class="wrap">
+  <h2>At the quota edge, Peng stops before the decline, then finds another sponsor</h2>
+  <p>Account C had no ChallengeSponsor budget left. A declined 0x53 is still included on Atlantic and the sender pays for it, so Peng never sends one. Both runs below were broadcast on 2026-12-15.</p>
+  <div class="two">
+    <figure>
+      <figcaption>Without fallback: stops, nothing sent, C pays 0</figcaption>
+      <pre>{{LOG_STOP}}</pre>
+    </figure>
+    <figure>
+      <figcaption>With <code>--fallback auto</code>: switches to FaucetSponsor, task done, C pays 0</figcaption>
+      <pre>{{LOG_FALLBACK}}</pre>
+    </figure>
+  </div>
+</section>
+
+<section id="race" class="wrap">
+  <h2>Two parallel requests, one slot of quota</h2>
+  <p>Bonus case, run live on 2026-12-15 against a real on-chain quota: account C's FaucetSponsor allowance, sized so exactly one request fits. Both requests started at the same moment. Peng sends one at a time per sender, so the second request previewed again after the first landed and was refused before signing.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Request</th><th>Peng</th><th>On-chain</th><th>Who paid</th></tr></thead>
+      <tbody>
+        <tr><td><code>run(1)</code></td><td>ALLOW, sent</td><td>Sponsored: <a class="mono" href="https://atlantic.pharosscan.xyz/tx/0x802af5e297a42bacad8270514ab117e0f3cb917969678fa9c3e5d21e7ab68727" target="_blank" rel="noopener">0x802af5e2…8727</a></td><td>Sponsor 0.00004252 PROS; C paid 0</td></tr>
+        <tr><td><code>run(2)</code></td><td>Waited, previewed again: BLOCK (sponsor would decline)</td><td>Nothing sent</td><td>Nobody</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Without the per-sender queue both previews say ALLOW, and the second request lands as a decline that the sender pays for. The allowance fell by the full reserve (0.005328033 PROS), not by the fee.</p>
+</section>
+
+<section id="use" class="wrap panel">
+  <h2>Use it from any MCP client</h2>
+  <p>One line, built straight from GitHub. Keys stay in a local <code>.env</code> file; they are never tool inputs and never appear in output.</p>
+  <pre>claude mcp add peng -e PENG_ENV_FILE=/absolute/path/to/.env -- npx -y github:ahmardchain/peng mcp</pre>
+  <p>Or check a transaction from the terminal, with no keys:</p>
+  <pre>npx -y github:ahmardchain/peng explain 0x41d3727f5ddc48319fd9036033ec26ee0f98560f8d073d1d5fa5f6e877f0c54f</pre>
+  <p>An agent skill file tells the model when to preview, what each refusal means, and which actions need a human's yes: <a href="https://github.com/ahmardchain/peng/blob/main/skills/peng/SKILL.md">skills/peng/SKILL.md</a>.</p>
+</section>
+</main>
+
+<footer class="wrap muted">
+  <p>Testnet only. This page reads public data from the Atlantic RPC in your browser; it holds no keys and signs nothing. Source and evidence: <a href="https://github.com/ahmardchain/peng">github.com/ahmardchain/peng</a> · <a href="https://github.com/ahmardchain/peng/blob/main/SUBMISSION_PROOF.md">SUBMISSION_PROOF.md</a></p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
