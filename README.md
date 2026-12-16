@@ -8,6 +8,8 @@ Peng is a TypeScript CLI, an MCP server and a deterministic agent loop for **nat
 
 ## Judges: verify in 60 seconds (no keys, no PROS, no account)
 
+**Or in the browser: [peng-pharos.vercel.app](https://peng-pharos.vercel.app).** Paste any Atlantic tx hash to have it explained, or press "Verify all on Atlantic" to re-run the same 86 checks from your browser. It needs no wallet.
+
 ```bash
 git clone https://github.com/ahmardchain/peng && cd peng && npm ci
 npm test                           # 45 offline tests: spec test vector, encoder edges, sizing, classification, race, MCP guards
