@@ -17,6 +17,7 @@ import { sendGasless, type SendResult } from './core/send.js';
 import { Session, fallbackMenu, isQuotaExhausted, type SessionCaps } from './core/session.js';
 import { getQuota, getSponsorInfo, sponsorChecklist } from './core/sponsor.js';
 import { getStatus } from './core/status.js';
+import { kitStageForState, type KitStage } from './core/stages.js';
 
 export type StopReason = 'TASK_DONE' | 'SESSION_CAP_REACHED' | 'QUOTA_EXHAUSTED' | 'TARGET_WOULD_REVERT' | 'SPONSOR_WOULD_DECLINE' | 'NEEDS_ACTIVATION' | 'RPC_ERROR';
 
@@ -24,6 +25,8 @@ export interface AgentEvent {
   state: string;
   detail: string;
   data?: unknown;
+  /** The starter kit's stage name, where one applies (see src/core/stages.ts). */
+  kitStage?: KitStage;
 }
 
 export interface AgentOptions {
@@ -79,7 +82,8 @@ function stopFor(p: PreviewResult): StopReason {
 export async function runAgent(o: AgentOptions): Promise<AgentReport> {
   const events: AgentEvent[] = [];
   const emit = (state: string, detail: string, data?: unknown) => {
-    const e = { state, detail, data };
+    const verdict = state === 'PREVIEW' ? (data as { verdict?: 'ALLOW' | 'BLOCK' } | undefined)?.verdict : undefined;
+    const e: AgentEvent = { state, detail, data, kitStage: kitStageForState(state, verdict) };
     events.push(e);
     o.onEvent?.(e);
   };
@@ -150,7 +154,7 @@ export async function runAgent(o: AgentOptions): Promise<AgentReport> {
     if (!o.broadcast && p.verdict === 'ALLOW' && p.quota.remainingWei !== null && p.quota.remainingWei - virtualSpent < p.reserveWei) {
       p = { ...p, verdict: 'BLOCK', reason: 'SPONSOR_WOULD_DECLINE', reasonDetail: 'SPONSOR_WOULD_DECLINE:InsufficientBudget (predicted)', policy: { ...p.policy, approved: false, decision: 'InsufficientBudget' } };
     }
-    emit('PREVIEW', `#${i + 1} ${p.verdict}${p.reasonDetail ? ` ${p.reasonDetail}` : ''}; reserve ${formatEther(p.reserveWei)} ${NATIVE_SYMBOL}, ≈${p.quota.actionsLeft === null ? '?' : Math.max(0, p.quota.actionsLeft - (o.broadcast ? 0 : i))} left`);
+    emit('PREVIEW', `#${i + 1} ${p.verdict}${p.reasonDetail ? ` ${p.reasonDetail}` : ''}; reserve ${formatEther(p.reserveWei)} ${NATIVE_SYMBOL}, ≈${p.quota.actionsLeft === null ? '?' : Math.max(0, p.quota.actionsLeft - (o.broadcast ? 0 : i))} left`, { verdict: p.verdict, reason: p.reason });
 
     if (p.verdict === 'BLOCK') {
       stopReason = stopFor(p);

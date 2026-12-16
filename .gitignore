@@ -5,3 +5,4 @@ dist/
 !.env.example
 *.log
 evidence/tmp/
+site/

@@ -210,6 +210,15 @@ program
     await runVerify({ broadcast: !!o.broadcast, skipControl: !!o.skipControl });
   });
 
+program
+  .command('mcp')
+  .description('Start the Peng MCP server on stdio (same as peng-mcp). Keys come from PENG_ENV_FILE or ./.env.')
+  .action(async () => {
+    const { createServer } = await import('./mcp.js');
+    const { StdioServerTransport } = await import('@modelcontextprotocol/sdk/server/stdio.js');
+    await createServer().connect(new StdioServerTransport());
+  });
+
 program.parseAsync().catch((err) => {
   console.error(`peng: ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);

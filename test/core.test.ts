@@ -130,4 +130,41 @@ describe('preview + guarded send (fake chain)', () => {
     const p = await preview(rpc, sender.address, { to: APP, data: RUN1, sponsor: SPONSOR }, { sessionCheck: () => 'maxActions 0 reached' });
     expect(p.reason).toBe('SESSION_CAP');
   });
+  it('reports the starter kit stage names', async () => {
+    const ok = await preview(new FakeRpc(baseState()), sender.address, { to: APP, data: RUN1, sponsor: SPONSOR });
+    expect(ok.kitStage).toBe('READY_FOR_GASLESS_EXECUTION');
+    const fresh = await preview(new FakeRpc({ ...baseState(), balance: 0n, nonce: 0n }), sender.address, { to: APP, data: RUN1, sponsor: SPONSOR });
+    expect(fresh.kitStage).toBe('NEEDS_ONE_TIME_ACTIVATION');
+    const r = await sendGasless(new FakeRpc({ ...baseState(), willPay: false }), sender.privateKey, sender.address, { to: APP, data: RUN1, sponsor: SPONSOR });
+    expect(r.kitStage).toBe('PREFLIGHT_ABORTED_NO_QUOTA_BURNED');
+  });
+
+  it('a freshly activated sender holding 1 wei previews ALLOW (the sponsor pays, not the sender)', async () => {
+    const rpc = new FakeRpc({ ...baseState(), balance: 1n, nonce: 0n });
+    const p = await preview(rpc, sender.address, { to: APP, data: RUN1, sponsor: SPONSOR });
+    expect(p.policy).toMatchObject({ source: 'willPay', approved: true });
+    expect(p.verdict).toBe('ALLOW');
+  });
+});
+
+describe('last-slot race: two parallel sends, quota for one', () => {
+  const sender = Wallet.createRandom();
+  const req = { to: APP, data: RUN1, sponsor: SPONSOR };
+  const state = () => ({ ...baseState(), sponsorType: 'challenge' as const, budget: 60n, debitPerSend: 50n });
+
+  it('Peng queues per sender: one is sponsored, the other is refused before signing', async () => {
+    const rpc = new FakeRpc(state());
+    const results = await Promise.all([sendGasless(rpc, sender.privateKey, sender.address, req), sendGasless(rpc, sender.privateKey, sender.address, req)]);
+    expect(results.map((r) => r.outcome).sort()).toEqual(['APPROVED_OK', 'BLOCKED_BY_PENG']);
+    expect(rpc.sent).toHaveLength(1);
+    const loser = results.find((r) => !r.sent)!;
+    expect(loser.queued).toBe(true);
+    expect(loser.preview.reasonDetail).toBe('SPONSOR_WOULD_DECLINE:InsufficientBudget');
+  });
+
+  it('without the queue, both parallel previews say ALLOW: the race the queue prevents', async () => {
+    const rpc = new FakeRpc(state());
+    const [p1, p2] = await Promise.all([preview(rpc, sender.address, req), preview(rpc, sender.address, req)]);
+    expect([p1.verdict, p2.verdict]).toEqual(['ALLOW', 'ALLOW']);
+  });
 });

@@ -1,0 +1,59 @@
+{
+  "bonus": "Two parallel requests for the last quota slot",
+  "network": "Pharos Atlantic (688689)",
+  "startedAt": "2026-12-15T19:46:41.821Z",
+  "plan": {
+    "sender": "C 0xC82D5AB021941F9f924144571f74617adF106E1F",
+    "sponsor": "FaucetSponsor 0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+    "block": "34726638",
+    "remainingWei": "9687332000000000",
+    "gasLimit": "5328033",
+    "baseFeeGwei": "1.0",
+    "maxFeeGwei": "1.1",
+    "tipGwei": "0.0",
+    "reservePerRequestWei": "5328033000000000",
+    "slotsThatFit": 1
+  },
+  "results": [
+    {
+      "request": 1,
+      "call": "ReferenceApp.run(1)",
+      "queuedBehindTheOther": false,
+      "previewVerdict": "ALLOW",
+      "previewReason": null,
+      "kitStage": "BROADCASTED_0X53",
+      "sent": true,
+      "outcome": "APPROVED_OK",
+      "hash": "0x802af5e297a42bacad8270514ab117e0f3cb917969678fa9c3e5d21e7ab68727",
+      "explorer": "https://atlantic.pharosscan.xyz/tx/0x802af5e297a42bacad8270514ab117e0f3cb917969678fa9c3e5d21e7ab68727",
+      "block": "34726644",
+      "feeWei": "42520000000000",
+      "senderPaidWei": "0",
+      "quotaBeforeWei": "9687332000000000",
+      "quotaAfterWei": "4359299000000000",
+      "summary": "Sent gaslessly. The sponsor paid 0.00004252 PROS; the sender paid 0.0 PROS. (sponsor paid) https://atlantic.pharosscan.xyz/tx/0x802af5e297a42bacad8270514ab117e0f3cb917969678fa9c3e5d21e7ab68727"
+    },
+    {
+      "request": 2,
+      "call": "ReferenceApp.run(2)",
+      "queuedBehindTheOther": true,
+      "previewVerdict": "BLOCK",
+      "previewReason": "SPONSOR_WOULD_DECLINE:ReturnedFalse",
+      "kitStage": "PREFLIGHT_ABORTED_NO_QUOTA_BURNED",
+      "sent": false,
+      "outcome": "BLOCKED_BY_PENG",
+      "hash": null,
+      "explorer": null,
+      "block": null,
+      "feeWei": null,
+      "senderPaidWei": null,
+      "quotaBeforeWei": null,
+      "quotaAfterWei": null,
+      "summary": "Not sent. BLOCK (SPONSOR_WOULD_DECLINE:ReturnedFalse): The sponsor's willPay policy says no for this exact transaction. If sent anyway: Included as a failed receipt: the SENDER pays the gas used up to the decline and loses a nonce. quota 0.004359299 PROS ≈ 0 action(s) at this sizing."
+    }
+  ],
+  "sponsored": 1,
+  "refusedBeforeSigning": 1,
+  "declinedOnChain": 0,
+  "passed": true
+}

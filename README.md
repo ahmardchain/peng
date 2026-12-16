@@ -6,21 +6,61 @@
 
 Peng is a TypeScript CLI, an MCP server and a deterministic agent loop for **native 0x53 sponsored transactions** on Pharos Atlantic. It covers the full Track 3 loop, "activate once, run gasless after": activation check, one-time activation, 0x53 signing, quota-exhaustion handling, and a fallback menu when sponsorship is refused. Every step is guarded, so an LLM agent cannot learn the expensive edges by hitting them.
 
-## Judges: verify in 60 seconds
+## Judges: verify in 60 seconds (no keys, no PROS, no account)
+
+**Or in the browser: [peng-pharos.vercel.app](https://peng-pharos.vercel.app).** It needs no wallet and no PROS:
+- **Try it:** your browser makes a brand-new wallet, and Peng's own preview and 0x53 signer run in the tab. It gets activated once with 1 wei, sends a real sponsored transaction (FaucetSponsor pays, the wallet pays 0), then asks for `run(0)`, which Peng refuses before signing.
+- **Who paid?** Paste any Atlantic tx hash to have it explained.
+- **Verify all on Atlantic** re-runs the same 86 checks from your browser.
+
+The activation endpoint (`api/activate.ts`) holds the site's only server-side key. The function generates that key itself and keeps it in a private Vercel Blob, so it is not in the repo or any environment variable. It sends 1 wei only to addresses that have never been funded, with rate limits. Its funder is [0x5d1b…88d3](https://atlantic.pharosscan.xyz/address/0x5d1b5e1c32c7b80Ce784aAf9776df816212088d3), holding 0.005 testnet PROS.
 
 ```bash
-npm ci && npm test                 # 41 offline tests: spec test vector, encoder edges, sizing, classification, MCP guards
+git clone https://github.com/ahmardchain/peng && cd peng && npm ci
+npm test                           # 45 offline tests: spec test vector, encoder edges, sizing, classification, race, MCP guards
+npm run reproduce                  # 86 checks, free reads from Atlantic: every tx Peng cites, re-checked against the chain
 ```
 
+`npm run reproduce` takes every transaction in [`evidence/`](evidence/) and checks each one against the chain:
+- it is mined, from the recorded sender, with the recorded type and payer;
+- Peng's own 0x53 encoder rebuilds its exact bytes;
+- the receipt status matches the recorded outcome;
+- who paid matches: the sender's balance at block N−1 minus at N;
+- for the boundary run, A's and B's ChallengeSponsor budgets at N−1 and N match too.
+
+Every claim, with pharosscan links: **[SUBMISSION_PROOF.md](SUBMISSION_PROOF.md)**. Write-ups: [EVIDENCE.md](EVIDENCE.md), [FEE-ATTRIBUTION.md](FEE-ATTRIBUTION.md).
+
+To re-run the boundary probes with your own A/B/C keys (dedicated testnet wallets):
+
 ```bash
-cp .env.example .env               # add the A/B/C challenge keys (dedicated testnet wallets)
+cp .env.example .env
 npm run verify                     # dry run: snapshots + every preview + the planned spend, sends nothing
 npm run verify -- --broadcast      # sends the boundary probes, writes EVIDENCE.md + FEE-ATTRIBUTION.md
 ```
 
-Then read [EVIDENCE.md](EVIDENCE.md) and [FEE-ATTRIBUTION.md](FEE-ATTRIBUTION.md). `PENG_LIVE=1 npm test` also runs read-only checks against the live chain.
+`PENG_LIVE=1 npm test` also runs read-only checks against the live chain.
 
-> **Status:** the boundary evidence was broadcast on 2026-12-15 with the cohort_131 A/B/C accounts. **7 of 7 probes matched expectations**; see [EVIDENCE.md](EVIDENCE.md). Every hash below is a confirmed Atlantic transaction.
+> **Status:** the boundary evidence was broadcast on 2026-12-15 with the cohort_131 A/B/C accounts. **7 of 7 probes matched expectations**; see [EVIDENCE.md](EVIDENCE.md). The parallel-send bonus ran live the same day (1 sponsored, 1 refused before signing). `npm run reproduce` re-checks all 13 transactions: 86/86. Every hash below is a confirmed Atlantic transaction.
+
+## Why Peng
+
+Most gasless agent loops handle an empty quota by stopping or by paying gas themselves. Peng stops *before* the transaction that would be declined, then finds a sponsor that will still pay, and finishes the task gaslessly:
+
+| At the quota edge, a loop that… | What the sender pays | Task finished? |
+|---|---|---|
+| keeps sending until a send fails | gas for every declined tx, because Atlantic includes declines | no |
+| stops on a quota check | 0 | no |
+| falls back to self-pay | the full gas | yes, with the user's gas |
+| **Peng, `--fallback auto`** | **0** | **yes, on another sponsor that previews ALLOW** |
+
+This was proven on Atlantic on 2026-12-15. Account C had zero ChallengeSponsor budget. Peng blocked the send, previewed FaucetSponsor as ALLOW, switched to it and sent 2 of 2 actions with **the sender paying 0 PROS** ([`0xc44f…b347`](https://atlantic.pharosscan.xyz/tx/0xc44f1acab6d080a55934e813a4983268ee782a9ccec525be8cf4edbbde78b347), [`0x378e…1dd9`](https://atlantic.pharosscan.xyz/tx/0x378e2b2ab53bfca03e7e5d246fdb1fab135e711b3b2273d7e54623e47f281dd9)); the full log is under [Agent loop](#agent-loop). Self-pay is still on the menu, but only with a human's `confirm:true`.
+
+What else Peng adds:
+
+- **10 MCP tools with no override.** An LLM can preview, send, inspect sponsors, set session caps and explain any transaction, but it cannot force a send Peng has blocked. Keys are never tool inputs, and a test checks that they never appear in output.
+- **A ready-made agent skill.** [`skills/peng/SKILL.md`](skills/peng/SKILL.md) tells an agent when to preview, how to read each block reason and outcome, and what it must never do without a human (self-pay, spending from the funder key).
+- **Sponsor-aware sizing.** ChallengeSponsor reserves `gasLimit × maxFee`, but FaucetSponsor reserves `gasLimit × min(maxFee, baseFee + tip)`. Peng prices each one the way that sponsor prices it, so its action count matches the chain.
+- **Checked against the spec and the kit.** Peng has its own 0x53 encoder, tested against the spec's test vector. Where the kit, the spec and the chain disagree, Peng records it under [Findings](#findings): the payer signature fields, the payment-context field, the receipt's `payer` field and the inclusion of declines.
 
 ## The problem
 
@@ -58,6 +98,8 @@ A BLOCK comes with `costIfForced`: who would pay what if it were sent anyway.
 
 Outcomes after sending: `APPROVED_OK`, `APPROVED_TARGET_REVERTED`, `DECLINED_SENDER_PAID`, `REJECTED_BEFORE_INCLUSION:<code>`, `TIMEOUT_INCONCLUSIVE`. Each is backed by the sender's balance at block N−1 vs N, the sponsor's per-sender quota at N−1 vs N, and the receipt's logs.
 
+`REJECTED_BEFORE_INCLUSION` covers every error the node returns before inclusion: no receipt, no nonce used, nobody pays. Peng matches the error by its node name first and its code second, because the codes differ between sources: water level `TX_SPONSOR_BELOW_WATER_LEVEL` (159 or 164), gas-price cap `TX_SPONSOR_GASPRICE_TOO_HIGH` (160 or 165), `TX_SPONSOR_WITHDRAW_PENDING` (161), `TX_GAS_PAYER_AUTH_NULL` (104), `TX_DECODE_FAILED` (non-canonical `r`/`s`, which Peng's encoder never produces), `TX_TYPE_NOT_SUPPORT` and 80004 (not activated). Each one maps to a plain-English reason, who paid and a fix (`src/core/errors.ts`, tested in `test/core.test.ts`).
+
 **Guard philosophy:** an LLM agent should be *unable* to waste quota or the user's gas. Peng refuses to send anything that would be declined (the sender pays), would revert (the sponsor's quota burns), or uses an inflated fee or gas limit (it over-reserves quota). The MCP server has no override flag. Self-paying needs an explicit `confirm:true` from a human.
 
 ## Commands
@@ -74,7 +116,7 @@ Outcomes after sending: `APPROVED_OK`, `APPROVED_TARGET_REVERTED`, `DECLINED_SEN
 | `peng agent --task "run 5" [--broadcast]` | Deterministic agent loop (below). Dry run unless `--broadcast`. |
 | `peng verify [--broadcast]` | Boundary verification with A/B/C → `evidence/` and the two write-ups. |
 
-Run them with `npx tsx src/cli.ts <cmd>` from a checkout, or `peng <cmd>` after `npm run build && npm link`.
+Run them with `npx -y github:ahmardchain/peng <cmd>` with no checkout, `npx tsx src/cli.ts <cmd>` from a checkout, or `peng <cmd>` after `npm run build && npm link`.
 
 ## MCP tools
 
@@ -92,19 +134,23 @@ Each tool returns a one-paragraph plain-English `summary` plus structured JSON.
 | `session_start` / `session_status` | Hard caps (`maxActions`, `maxSponsorPros`, `allowedTargets`) enforced by `send_gasless`. |
 | `self_pay` | Fallback (c): quotes the cost; sends only with `confirm:true`. |
 
-**Claude Code** (from a checkout, after `npm ci && npm run build`):
+**One line, no checkout** (npm builds Peng straight from GitHub; nothing is published to npm):
 
 ```bash
-claude mcp add peng -e PENG_ENV_FILE=/absolute/path/to/peng/.env -- node /absolute/path/to/peng/dist/mcp.js
+claude mcp add peng -e PENG_ENV_FILE=/absolute/path/to/.env -- npx -y github:ahmardchain/peng mcp
 ```
 
-**Cursor** (`.cursor/mcp.json`):
+**Cursor** (`.cursor/mcp.json`) or **Claude Desktop** (`claude_desktop_config.json`):
 
 ```json
-{ "mcpServers": { "peng": { "command": "node", "args": ["/absolute/path/to/peng/dist/mcp.js"], "env": { "PENG_ENV_FILE": "/absolute/path/to/peng/.env" } } } }
+{ "mcpServers": { "peng": { "command": "npx", "args": ["-y", "github:ahmardchain/peng", "mcp"], "env": { "PENG_ENV_FILE": "/absolute/path/to/.env" } } } }
 ```
 
-Keys are read from that `.env` file (`PENG_KEY_AGENT`, `PENG_KEY_A/B/C`). They are never tool inputs and never appear in tool output; a test asserts this. Once the package is published (`peng-pharos`), `npx -y -p peng-pharos peng-mcp` replaces the `node …` path.
+From a checkout, after `npm ci && npm run build`, use `node /absolute/path/to/peng/dist/mcp.js` in place of `npx -y github:ahmardchain/peng mcp`.
+
+Keys are read from the `.env` file that `PENG_ENV_FILE` names (`PENG_KEY_AGENT`, `PENG_KEY_A/B/C`; see [`.env.example`](.env.example)). They are never tool inputs and never appear in tool output; a test asserts this.
+
+**Agent skill:** copy [`skills/peng/SKILL.md`](skills/peng/SKILL.md) into any skills folder that reads `SKILL.md` (for example `.claude/skills/peng/` in your project). It gives the agent the workflow (status → session caps → quota → preview → send → report), what each block reason means, and the actions that need a human's yes.
 
 Example prompts:
 
@@ -120,6 +166,17 @@ peng agent --account AGENT --sponsor challenge --task "run 5" [--broadcast] [--m
 ```
 
 `CHECK_ACTIVATION → (NEEDS_ACTIVATION → ACTIVATE) → INSPECT_SPONSOR → QUOTA → loop{ PREVIEW → SEND → CLASSIFY → QUOTA } → STOP(reason) → FALLBACK_MENU`
+
+Peng keeps the starter kit's stage names. Every agent event, preview and send result carries a `kitStage` field, so Peng's output can be read next to the kit's reference loop:
+
+| Kit stage | Peng state |
+|---|---|
+| `NEEDS_ONE_TIME_ACTIVATION` | `NEEDS_ACTIVATION`: preview reason `NOT_ACTIVATED` |
+| `READY_FOR_GASLESS_EXECUTION` | `PREVIEW` → ALLOW |
+| `PREFLIGHT_ABORTED_NO_QUOTA_BURNED` | `PREVIEW` → BLOCK, any other reason; nothing is signed or paid |
+| `BROADCASTED_0X53` | `SEND` → `CLASSIFY`: the RPC accepted the signed 0x53 |
+
+**Parallel requests.** Sends from one sender go through a per-sender queue, and each one previews only after the previous one has a receipt. Two parallel tool calls can't both preview ALLOW against the same last slot of quota, and can't take the same nonce. The loser is refused before signing instead of being declined on-chain at the sender's expense. This was run live (see [Bonus: two parallel requests for the last slot](#bonus-two-parallel-requests-for-the-last-slot)) and is also covered offline (`last-slot race` in `test/core.test.ts`).
 
 The stop reasons are:
 - `TASK_DONE`
@@ -172,6 +229,23 @@ DONE             Broadcast: 2/2 action(s) of ReferenceApp.run(1..2) sent gasless
 Transactions: [`0xc44f…b347`](https://atlantic.pharosscan.xyz/tx/0xc44f1acab6d080a55934e813a4983268ee782a9ccec525be8cf4edbbde78b347), [`0x378e…1dd9`](https://atlantic.pharosscan.xyz/tx/0x378e2b2ab53bfca03e7e5d246fdb1fab135e711b3b2273d7e54623e47f281dd9). An earlier 3-action run is at [`0x7a40…8eae`](https://atlantic.pharosscan.xyz/tx/0x7a40e046d684074fbc766ce9583ee3eb310e1866311df9c97a061cf310918eae), [`0x79db…fd71`](https://atlantic.pharosscan.xyz/tx/0x79dbf4cd1db2a66d76b54250150a241df2ff3dec212679686ffb11812c70fd71) and [`0x3a8d…c259`](https://atlantic.pharosscan.xyz/tx/0x3a8d0d452074ec67138321897d9cb2bb43e9be90d62bf62f306d961d7569c259). It exposed a bug (the finished run still printed the old stop reason) that is now fixed.
 
 A loop with budget left stops the same way when its next reserve would no longer fit: it never sends the transaction that gets declined. Draining A's 0.02 PROS budget for real would take about 400 transactions, which the challenge rules count as farming, so it wasn't done.
+
+## Bonus: two parallel requests for the last slot
+
+Run live on Atlantic on 2026-12-15 with `npm run race -- --broadcast`. Record: [`evidence/race.json`](evidence/race.json), re-checked by `npm run reproduce`.
+
+No race-pool sponsor is deployed on Atlantic: the starter kit's `racePoolSponsor` is empty, and deploying one wasn't in scope. So the race used a real on-chain quota instead: account C's FaucetSponsor allowance, 0.009687332 PROS. FaucetSponsor reserves `gasLimit × min(maxFee, base fee + tip)` from that allowance. The script kept the tip at 0 and raised only the gas limit, to 5,328,033 gas (0.005328033 PROS at the 1 gwei base fee). At that size, one request fits and two don't: the remaining allowance is exactly one slot, without draining it with hundreds of transactions. This gas limit is for the demo only; Peng's normal sizing is the estimate + 10%. Both requests started at the same moment from the same agent, as two parallel tool calls would.
+
+**Correction (Dec 16).** An earlier version of this section said FaucetSponsor's policy refuses a tip of about 3 gwei or more. That was wrong, and the cause was a Peng bug. Peng simulated `willPay` as a priced `eth_call` (5M gas at the planned max fee). A priced call makes the node charge that gas to the sender first, so any sender holding less than gas × price failed the simulation. Peng then reported SPONSOR_WOULD_DECLINE even though the sponsor would have paid. Account C held 0.0197 PROS, so the false declines started near 3.9 gwei. The same bug blocked every freshly activated sender holding 1 wei. Peng now gives the simulated sender its balance plus exactly the gas the node charges up front, so `willPay` sees the true balance, as on-chain. Re-checked live: tips of 3, 5 and 16 gwei preview ALLOW, and a 1-wei sender previews ALLOW. A regression test covers it. No transaction was affected, because Peng blocked these sends before signing.
+
+| Request | Peng | Kit stage | On-chain | Who paid |
+|---|---|---|---|---|
+| `run(1)` | ALLOW, sent | `BROADCASTED_0X53` | **APPROVED_OK** [`0x802a…8727`](https://atlantic.pharosscan.xyz/tx/0x802af5e297a42bacad8270514ab117e0f3cb917969678fa9c3e5d21e7ab68727) | sponsor 0.00004252 PROS; C paid 0 |
+| `run(2)` | waited for `run(1)`'s receipt, previewed again: **BLOCK** `SPONSOR_WOULD_DECLINE:ReturnedFalse` | `PREFLIGHT_ABORTED_NO_QUOTA_BURNED` | nothing sent | nobody |
+
+**Result: 1 sponsored, 1 refused before signing, 0 declined on-chain.** C's nonce went from 8 to 9 and no further, so only one transaction exists. Without the queue, both previews would have said ALLOW (the offline test shows this). The second request would then have been included as a decline, with C paying its gas.
+
+**FaucetSponsor also spends the reserve, not the fee** (ChallengeSponsor does the same; see probe B2 under [Findings](#findings)). The allowance went from 0.009687332 to 0.004359299 PROS. That is exactly the reserve, 0.005328033 PROS, while the sponsor paid only 0.00004252 PROS in fees. Nothing is refunded at settlement, so an inflated `gasLimit` wastes allowance one-for-one. That is why Peng sizes gas at the estimate + 10%.
 
 ## Boundary evidence
 

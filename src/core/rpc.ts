@@ -106,8 +106,8 @@ export class Rpc {
   async getCode(addr: string): Promise<string> {
     return this.call<string>('eth_getCode', [addr, 'latest']);
   }
-  async ethCall(tx: Record<string, unknown>, block: string | bigint = 'latest'): Promise<string> {
-    return this.call<string>('eth_call', [tx, tag(block)]);
+  async ethCall(tx: Record<string, unknown>, block: string | bigint = 'latest', stateOverride?: Record<string, { balance?: string }>): Promise<string> {
+    return this.call<string>('eth_call', stateOverride ? [tx, tag(block), stateOverride] : [tx, tag(block)]);
   }
   async latestBlock(): Promise<{ number: bigint; baseFeePerGas: bigint; timestamp: bigint }> {
     const b = await this.call<any>('eth_getBlockByNumber', ['latest', false]);

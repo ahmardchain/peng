@@ -12,6 +12,7 @@
  * BLOCK means "sending this would waste someone's money": a decline charges the sender, a revert
  * burns the sponsor's quota, and an inflated fee or limit over-reserves quota.
  */
+import { kitStageForPreview, type KitStage } from './stages.js';
 import { formatEther, formatUnits } from 'ethers';
 import { CHAIN_ID, NATIVE_SYMBOL, SIZING_DEFAULTS } from './config.js';
 import { CHALLENGE_DECISIONS, challengeIface, decodeRevert, sponsorIface } from './contracts.js';
@@ -69,6 +70,8 @@ export interface PreviewResult {
   /** Unsigned fields Peng would sign (nonce = the sender's pending nonce). */
   fields: SponsoredTxFields;
   summary: string;
+  /** The starter kit's stage name for this verdict. */
+  kitStage: KitStage;
 }
 
 export interface PreviewOptions {
@@ -78,6 +81,8 @@ export interface PreviewOptions {
   gasLimitOverride?: bigint;
   /** Override maxFeePerGas (verify only). */
   maxFeeOverride?: bigint;
+  /** Priority fee (tip). Peng's default is 0; only the race demo raises it, to size a one-slot edge. */
+  tipOverride?: bigint;
 }
 
 export function buildContext(f: SponsoredTxFields, sender: string) {
@@ -109,7 +114,20 @@ export async function checkPolicy(rpc: Rpc, info: SponsorInfo, f: SponsoredTxFie
   }
   try {
     // Price the call so BASEFEE-priced policies see the real base fee (nodes use BASEFEE = 0 on unpriced eth_call).
-    const ret = await rpc.ethCall({ from: sender, to: info.address, data: sponsorIface.encodeFunctionData('willPay', [ctx]), gas: `0x${(5_000_000).toString(16)}`, gasPrice: `0x${f.maxFeePerGas.toString(16)}` });
+    // A priced eth_call makes the node charge gas × gasPrice to the sender up front, which a freshly activated
+    // sender (1 wei) can't afford, so the call failed and Peng wrongly blocked it. In the real 0x53 the sponsor
+    // pays the gas, so give the simulated sender its real balance plus exactly that upfront cost: willPay then
+    // sees the sender's true balance, as on-chain.
+    const SIM_GAS = 5_000_000n;
+    const tx = { from: sender, to: info.address, data: sponsorIface.encodeFunctionData('willPay', [ctx]), gas: `0x${SIM_GAS.toString(16)}`, gasPrice: `0x${f.maxFeePerGas.toString(16)}` };
+    const balance = await rpc.getBalance(sender);
+    const ret = await rpc
+      .ethCall(tx, 'latest', { [sender]: { balance: `0x${(balance + SIM_GAS * f.maxFeePerGas).toString(16)}` } })
+      .catch((err) => {
+        // A node without state overrides rejects the third parameter (-32602); fall back to the plain priced call.
+        if (err instanceof RpcError && err.code === -32602) return rpc.ethCall(tx);
+        throw err;
+      });
     const canonicalTrue = ret === '0x' + '0'.repeat(63) + '1';
     return { source: 'willPay', approved: canonicalTrue, decision: canonicalTrue ? 'Approved' : ret === '0x' ? 'EmptyReturn' : 'ReturnedFalse' };
   } catch (err) {
@@ -141,6 +159,7 @@ export async function preview(rpc: Rpc, sender: string, req: CallRequest, opts: 
   const activated = isActivated(balance, nonce);
   const fees = planFees(block.baseFeePerGas, info.maxGasPriceWei);
   if (opts.maxFeeOverride !== undefined) fees.maxFeePerGas = opts.maxFeeOverride;
+  if (opts.tipOverride !== undefined) fees.maxPriorityFeePerGas = opts.tipOverride;
   const capGas = info.maxGasLimitPerTx;
 
   // Sizing: estimate with payer so willPay's gas is included.
@@ -234,6 +253,7 @@ export async function preview(rpc: Rpc, sender: string, req: CallRequest, opts: 
     costIfForced,
     fields,
     summary,
+    kitStage: kitStageForPreview({ verdict, reason }),
   };
 }
 

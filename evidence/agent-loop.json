@@ -1,0 +1,23 @@
+{
+  "note": "Agent-loop broadcasts from 2026-12-15 (README, Agent loop). Account C had zero ChallengeSponsor budget; with --fallback auto the loop switched to FaucetSponsor. `npm run reproduce` checks every hash here against Atlantic.",
+  "account": "C",
+  "sender": "0xC82D5AB021941F9f924144571f74617adF106E1F",
+  "sponsor": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+  "runs": [
+    {
+      "command": "peng agent --account C --sponsor challenge --task \"run 2\" --broadcast --fallback auto",
+      "txs": [
+        { "hash": "0xc44f1acab6d080a55934e813a4983268ee782a9ccec525be8cf4edbbde78b347", "call": "run(1)", "expected": "APPROVED_OK", "senderPaidWei": "0" },
+        { "hash": "0x378e2b2ab53bfca03e7e5d246fdb1fab135e711b3b2273d7e54623e47f281dd9", "call": "run(2)", "expected": "APPROVED_OK", "senderPaidWei": "0" }
+      ]
+    },
+    {
+      "command": "peng agent --account C --sponsor challenge --task \"run 3\" --broadcast --fallback auto (earlier run, before the stop-reason fix)",
+      "txs": [
+        { "hash": "0x7a40e046d684074fbc766ce9583ee3eb310e1866311df9c97a061cf310918eae", "call": "run(1)", "expected": "APPROVED_OK", "senderPaidWei": "0" },
+        { "hash": "0x79dbf4cd1db2a66d76b54250150a241df2ff3dec212679686ffb11812c70fd71", "call": "run(2)", "expected": "APPROVED_OK", "senderPaidWei": "0" },
+        { "hash": "0x3a8d0d452074ec67138321897d9cb2bb43e9be90d62bf62f306d961d7569c259", "call": "run(3)", "expected": "APPROVED_OK", "senderPaidWei": "0" }
+      ]
+    }
+  ]
+}
