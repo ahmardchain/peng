@@ -8,7 +8,12 @@ Peng is a TypeScript CLI, an MCP server and a deterministic agent loop for **nat
 
 ## Judges: verify in 60 seconds (no keys, no PROS, no account)
 
-**Or in the browser: [peng-pharos.vercel.app](https://peng-pharos.vercel.app).** Paste any Atlantic tx hash to have it explained, or press "Verify all on Atlantic" to re-run the same 86 checks from your browser. It needs no wallet.
+**Or in the browser: [peng-pharos.vercel.app](https://peng-pharos.vercel.app).** It needs no wallet and no PROS:
+- **Try it:** your browser makes a brand-new wallet, and Peng's own preview and 0x53 signer run in the tab. It gets activated once with 1 wei, sends a real sponsored transaction (FaucetSponsor pays, the wallet pays 0), then asks for `run(0)`, which Peng refuses before signing.
+- **Who paid?** Paste any Atlantic tx hash to have it explained.
+- **Verify all on Atlantic** re-runs the same 86 checks from your browser.
+
+The activation endpoint (`api/activate.ts`) holds the site's only server-side key. The function generates that key itself and keeps it in a private Vercel Blob, so it is not in the repo or any environment variable. It sends 1 wei only to addresses that have never been funded, with rate limits. Its funder is [0x5d1b…88d3](https://atlantic.pharosscan.xyz/address/0x5d1b5e1c32c7b80Ce784aAf9776df816212088d3), holding 0.005 testnet PROS.
 
 ```bash
 git clone https://github.com/ahmardchain/peng && cd peng && npm ci
