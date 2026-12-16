@@ -54,3 +54,11 @@ pre { background: var(--panel); border: 1px solid var(--line); border-radius: 10
 footer { padding-top: 24px; padding-bottom: 48px; border-top: 1px solid var(--line); font-size: 14px; }
 @media (max-width: 1040px) { .wrap.panel { margin-left: 24px; margin-right: 24px; } }
 @media (max-width: 520px) { .wrap.panel { padding: 20px; margin-left: 12px; margin-right: 12px; } }
+.steps { list-style: none; counter-reset: step; padding: 0; margin: 20px 0 0; display: grid; gap: 14px; }
+.steps > li { counter-increment: step; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.step-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.step-head::before { content: counter(step); font-weight: 600; color: var(--muted); min-width: 1ch; }
+.stage { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); }
+.step-out p { margin: 10px 0 0; }
+.step-out dl { margin: 10px 0 0; }
+.steps button:disabled { opacity: .45; cursor: not-allowed; }

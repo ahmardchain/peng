@@ -21,7 +21,7 @@
     "build": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:live": "PENG_LIVE=1 vitest run test/live",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json && tsc -p api/tsconfig.json",
     "peng": "tsx src/cli.ts",
     "verify": "tsx scripts/verify.ts",
     "reproduce": "tsx scripts/reproduce.ts",
@@ -40,6 +40,7 @@
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@vercel/blob": "^2.9.0",
     "commander": "^15.1.0",
     "ethers": "^6.17.0",
     "zod": "^4.6.7"

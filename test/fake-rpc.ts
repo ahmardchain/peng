@@ -77,7 +77,14 @@ export class FakeRpc extends Rpc {
           return r(coder.encode(['uint8', 'uint256', 'uint256'], [short ? 9 : s.decision, 0n, s.budget]));
         }
         if (s4 === sel(faucetIface, 'periodSeconds') || s4 === '0x0f81c8d4') throw new RpcError('execution reverted', 3, '0x', method);
-        if (s4 === sel(sponsorIface, 'willPay')) return r(coder.encode(['bool'], [s.willPay]));
+        if (s4 === sel(sponsorIface, 'willPay')) {
+          // Like Atlantic: a priced eth_call charges gas × gasPrice to `from` up front (a state override can raise its balance).
+          const { gas, gasPrice, from } = params[0];
+          const override = params[2]?.[from]?.balance;
+          const bal = override !== undefined ? BigInt(override) : s.balance;
+          if (gas && gasPrice && bal < BigInt(gas) * BigInt(gasPrice)) throw new RpcError('Generic execution failure.', -32000, undefined, method);
+          return r(coder.encode(['bool'], [s.willPay]));
+        }
         if (params[0].to?.toLowerCase() === '0x8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983') {
           if (s.targetReverts) throw new RpcError('execution reverted: ', 3, '0xaf458c07', method);
           return r(coder.encode(['uint256'], [1n]));

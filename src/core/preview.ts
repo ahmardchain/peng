@@ -114,7 +114,20 @@ export async function checkPolicy(rpc: Rpc, info: SponsorInfo, f: SponsoredTxFie
   }
   try {
     // Price the call so BASEFEE-priced policies see the real base fee (nodes use BASEFEE = 0 on unpriced eth_call).
-    const ret = await rpc.ethCall({ from: sender, to: info.address, data: sponsorIface.encodeFunctionData('willPay', [ctx]), gas: `0x${(5_000_000).toString(16)}`, gasPrice: `0x${f.maxFeePerGas.toString(16)}` });
+    // A priced eth_call makes the node charge gas × gasPrice to the sender up front, which a freshly activated
+    // sender (1 wei) can't afford, so the call failed and Peng wrongly blocked it. In the real 0x53 the sponsor
+    // pays the gas, so give the simulated sender its real balance plus exactly that upfront cost: willPay then
+    // sees the sender's true balance, as on-chain.
+    const SIM_GAS = 5_000_000n;
+    const tx = { from: sender, to: info.address, data: sponsorIface.encodeFunctionData('willPay', [ctx]), gas: `0x${SIM_GAS.toString(16)}`, gasPrice: `0x${f.maxFeePerGas.toString(16)}` };
+    const balance = await rpc.getBalance(sender);
+    const ret = await rpc
+      .ethCall(tx, 'latest', { [sender]: { balance: `0x${(balance + SIM_GAS * f.maxFeePerGas).toString(16)}` } })
+      .catch((err) => {
+        // A node without state overrides rejects the third parameter (-32602); fall back to the plain priced call.
+        if (err instanceof RpcError && err.code === -32602) return rpc.ethCall(tx);
+        throw err;
+      });
     const canonicalTrue = ret === '0x' + '0'.repeat(63) + '1';
     return { source: 'willPay', approved: canonicalTrue, decision: canonicalTrue ? 'Approved' : ret === '0x' ? 'EmptyReturn' : 'ReturnedFalse' };
   } catch (err) {

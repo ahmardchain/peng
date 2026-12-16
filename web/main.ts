@@ -1,9 +1,14 @@
 /**
  * Peng's website. Runs Peng's own explain and reproduce code in the visitor's browser, against
- * the public Atlantic RPC (it allows cross-origin reads). Read-only: no keys, nothing is signed.
+ * the public Atlantic RPC (it allows cross-origin requests). The live demo signs with a throwaway key
+ * that the browser makes and keeps in this tab; /api/activate only ever sends it 1 wei.
  */
-import { formatEther } from 'ethers';
-import { explorerTx } from '../src/core/config.js';
+import { Wallet, formatEther } from 'ethers';
+import { ADDRESSES, explorerAddress, explorerTx } from '../src/core/config.js';
+import { referenceAppIface } from '../src/core/contracts.js';
+import { preview } from '../src/core/preview.js';
+import { sendGasless, waitForReceipt } from '../src/core/send.js';
+import { getStatus } from '../src/core/status.js';
 import { explainTx, type Explained } from '../src/core/explain.js';
 import { Rpc } from '../src/core/rpc.js';
 import { checkClaim, loadClaims, type Check } from '../src/reproduce.js';
@@ -121,3 +126,122 @@ $('#verify-all').addEventListener('click', async () => {
   btn.disabled = false;
   btn.textContent = 'Run again';
 });
+
+/* ---------- live demo: a gasless send from a brand-new wallet ---------- */
+
+const KEY_SLOT = 'peng-demo-key';
+const sponsor = ADDRESSES.faucetSponsor;
+let demo: Wallet | null = null;
+
+const btn = (id: string) => $<HTMLButtonElement>(`#try-${id}`);
+const out = (id: string, ...nodes: Array<Node | string>) => $(`#out-${id}`).replaceChildren(...nodes);
+const stage = (id: string, s: string) => ($(`#stage-${id}`).textContent = s);
+const addrLink = (a: string) => el('a', { href: explorerAddress(a), target: '_blank', rel: 'noopener', class: 'mono' }, a);
+const dl = (rows: Array<[string, Node | string]>) => el('dl', {}, ...rows.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]));
+const fail = (id: string, err: unknown) => out(id, el('p', { class: 'bad-text' }, (err as Error).message ?? String(err)));
+
+async function busy(id: string, label: string, fn: () => Promise<void>, again = false) {
+  const b = btn(id);
+  const was = b.textContent;
+  b.disabled = true;
+  b.textContent = label;
+  try {
+    await fn();
+  } catch (err) {
+    fail(id, err);
+  } finally {
+    b.textContent = was;
+    if (again) b.disabled = false;
+  }
+}
+
+async function showWallet() {
+  const s = await getStatus(rpc, demo!.address);
+  out('wallet', dl([
+    ['Address', addrLink(demo!.address)],
+    ['Balance', `${formatEther(BigInt(s.balanceWei))} PROS`],
+    ['Activated', s.activated ? 'Yes' : 'No, never held PROS'],
+  ]));
+  stage('wallet', s.activated ? 'READY_FOR_GASLESS_EXECUTION' : 'NEEDS_ONE_TIME_ACTIVATION');
+  btn('activate').disabled = s.activated;
+  btn('send').disabled = !s.activated;
+  btn('guard').disabled = !s.activated;
+  if (s.activated) stage('activate', 'done');
+}
+
+btn('wallet').addEventListener('click', () =>
+  busy('wallet', 'Reading Atlantic…', async () => {
+    const saved = sessionStorage.getItem(KEY_SLOT);
+    demo = saved ? new Wallet(saved) : (Wallet.createRandom() as unknown as Wallet);
+    sessionStorage.setItem(KEY_SLOT, demo.privateKey);
+    btn('wallet').disabled = true;
+    await showWallet();
+  }),
+);
+
+btn('activate').addEventListener('click', () =>
+  busy('activate', 'Activating…', async () => {
+    const res = await fetch('/api/activate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ address: demo!.address }) });
+    const j = (await res.json()) as { ok: boolean; already?: boolean; txHash?: string; funder?: string; error?: string };
+    if (!j.ok) throw new Error(j.error ?? `HTTP ${res.status}`);
+    if (j.txHash) {
+      out('activate', el('p', { class: 'muted' }, 'Sent 1 wei. Waiting for the block… '), txLink(j.txHash));
+      const r = await waitForReceipt(rpc, j.txHash, 60_000);
+      if (!r || BigInt(r.status) !== 1n) throw new Error(`The activation transfer did not confirm: ${explorerTx(j.txHash)}`);
+      out('activate', dl([['Activation', txLink(j.txHash)], ['From', j.funder ? addrLink(j.funder) : '—'], ['Amount', '1 wei, once']]));
+    } else {
+      out('activate', el('p', {}, 'Already activated.'));
+    }
+    stage('activate', 'done');
+    btn('activate').disabled = true;
+    await showWallet();
+  }),
+);
+
+const runData = (n: bigint) => referenceAppIface.encodeFunctionData('run', [n]);
+
+btn('send').addEventListener('click', () =>
+  busy('send', 'Previewing, signing, waiting…', async () => {
+    const n = BigInt(1 + Math.floor(Math.random() * 999));
+    const r = await sendGasless(rpc, demo!.privateKey, demo!.address, { to: ADDRESSES.referenceApp, data: runData(n), sponsor }, { timeoutMs: 60_000 });
+    stage('send', r.kitStage ?? r.outcome);
+    if (!r.sent || !r.hash) {
+      out('send', el('div', { class: 'badge warn' }, 'Not sent'), el('p', {}, r.summary));
+      return;
+    }
+    const e = r.evidence;
+    const h = r.hash;
+    const explainBtn = el('button', { type: 'button', class: 'chip' }, 'Explain it below');
+    explainBtn.addEventListener('click', () => {
+      void runExplain(h);
+      $('#explain').scrollIntoView({ behavior: 'smooth' });
+    });
+    out(
+      'send',
+      el('div', { class: `badge ${tone(r.outcome)}` }, OUTCOME_TEXT[r.outcome] ?? r.outcome),
+      dl([
+        ['Transaction', txLink(h)],
+        ['Call', `ReferenceApp.run(${n})`],
+        ['Peng preview', `${r.preview.verdict}, reserve ${formatEther(r.preview.reserveWei)} PROS`],
+        ['Network fee, paid by sponsor', pros(e.feeWei)],
+        ['Your wallet paid', pros(e.senderPaidWei)],
+        ['Your wallet balance after', pros(e.senderBalanceAfterWei)],
+        ['Your FaucetSponsor quota', e.quotaBeforeWei && e.quotaAfterWei ? `${pros(e.quotaBeforeWei)} → ${pros(e.quotaAfterWei)}` : '—'],
+      ]),
+      el('p', {}, explainBtn, ' You can send again; each wallet gets 0.01 PROS of sponsored gas a day.'),
+    );
+  }, true),
+);
+
+btn('guard').addEventListener('click', () =>
+  busy('guard', 'Previewing…', async () => {
+    const p = await preview(rpc, demo!.address, { to: ADDRESSES.referenceApp, data: runData(0n), sponsor });
+    stage('guard', p.kitStage);
+    out(
+      'guard',
+      el('div', { class: `badge ${p.verdict === 'BLOCK' ? 'good' : 'bad'}` }, p.verdict === 'BLOCK' ? 'Refused before signing' : 'Peng would have sent it'),
+      dl([['Verdict', `${p.verdict}${p.reasonDetail ? ` (${p.reasonDetail})` : ''}`], ['Signed', 'Nothing'], ['Quota burned', '0']]),
+      el('p', {}, p.summary),
+    );
+  }, true),
+);

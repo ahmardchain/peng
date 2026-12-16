@@ -138,6 +138,13 @@ describe('preview + guarded send (fake chain)', () => {
     const r = await sendGasless(new FakeRpc({ ...baseState(), willPay: false }), sender.privateKey, sender.address, { to: APP, data: RUN1, sponsor: SPONSOR });
     expect(r.kitStage).toBe('PREFLIGHT_ABORTED_NO_QUOTA_BURNED');
   });
+
+  it('a freshly activated sender holding 1 wei previews ALLOW (the sponsor pays, not the sender)', async () => {
+    const rpc = new FakeRpc({ ...baseState(), balance: 1n, nonce: 0n });
+    const p = await preview(rpc, sender.address, { to: APP, data: RUN1, sponsor: SPONSOR });
+    expect(p.policy).toMatchObject({ source: 'willPay', approved: true });
+    expect(p.verdict).toBe('ALLOW');
+  });
 });
 
 describe('last-slot race: two parallel sends, quota for one', () => {

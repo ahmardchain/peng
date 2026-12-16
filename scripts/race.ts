@@ -6,8 +6,8 @@
  *
  * No race-pool sponsor is deployed on Atlantic (the starter kit leaves `racePoolSponsor` empty), so
  * this races on a real on-chain quota instead: one sender's FaucetSponsor allowance. FaucetSponsor
- * reserves gasLimit × min(maxFee, base fee + tip) from that allowance, and its policy refuses a tip
- * of about 3 gwei or more. So the script keeps the tip at 0 and raises only the gas limit, until one
+ * reserves gasLimit × min(maxFee, base fee + tip) from that allowance. The script keeps the tip at 0
+ * and raises only the gas limit, until one
  * reserve fits in what is left and two do not. That makes the remaining allowance exactly one slot
  * without draining it with hundreds of transactions. The sponsor is still charged only gasUsed ×
  * the effective price, so the large limit costs nothing extra. The raised gas limit is for this

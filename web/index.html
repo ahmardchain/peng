@@ -34,6 +34,17 @@
   </ul>
 </section>
 
+<section id="try" class="wrap panel">
+  <h2>Send a gasless transaction from a brand-new wallet</h2>
+  <p>Not a recording. Your browser makes a throwaway wallet that has never held PROS, and Peng's own preview and 0x53 signer run in this tab. The FaucetSponsor pays the gas; the wallet pays nothing. The key stays in this tab only (session storage) and is never sent anywhere.</p>
+  <ol class="steps">
+    <li><div class="step-head"><button type="button" id="try-wallet">Make a throwaway wallet</button><span class="stage" id="stage-wallet"></span></div><div class="step-out" id="out-wallet" aria-live="polite"></div></li>
+    <li><div class="step-head"><button type="button" id="try-activate" disabled>Activate it once (1 wei)</button><span class="stage" id="stage-activate"></span></div><div class="step-out" id="out-activate" aria-live="polite"><p class="muted">Pharos refuses any sender that has never held PROS (node error 80004), even when a sponsor pays. Peng's funder sends it 1 wei, once.</p></div></li>
+    <li><div class="step-head"><button type="button" id="try-send" disabled>Send it gasless</button><span class="stage" id="stage-send"></span></div><div class="step-out" id="out-send" aria-live="polite"><p class="muted">Calls <code>ReferenceApp.run(n)</code> with FaucetSponsor as payer. Peng previews first and signs only on ALLOW.</p></div></li>
+    <li><div class="step-head"><button type="button" id="try-guard" disabled>Ask for a call that would revert</button><span class="stage" id="stage-guard"></span></div><div class="step-out" id="out-guard" aria-live="polite"><p class="muted"><code>run(0)</code> reverts. Sent anyway, it would still burn the sponsor's quota. Peng should refuse it before signing.</p></div></li>
+  </ol>
+</section>
+
 <section id="explain" class="wrap panel">
   <h2>Who paid for this transaction?</h2>
   <p>Paste any Atlantic transaction hash. Peng's own <code>explain</code> runs in your browser: it reads the transaction, the receipt, the sender's balance at the block before and after, and the sponsor's quota records.</p>
